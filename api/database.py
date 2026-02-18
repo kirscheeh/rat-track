@@ -1,0 +1,10 @@
+from sqlalchemy import create_engine 
+from sqlalchemy.orm import sessionmaker, declarative_base
+
+# TODO os.getenv
+
+engine = create_engine("postgresql://username:password@db:5432/rats", echo=True)
+
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base = declarative_base()

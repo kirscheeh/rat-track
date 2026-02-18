@@ -1,0 +1,30 @@
+services:
+  db:
+    image: "postgres:16"
+    ports:
+      - 9102:5432
+    environment:
+      POSTGRES_USER: username
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: rats
+    volumes:
+      - ./db-data/:/var/lib/postgresql/data/
+  api:
+    build: ./api
+    ports: 
+      - 9103:180
+    environment:
+      - DATABASE_URL=postgresql://username:password@db:5432/rats
+    volumes:
+      - ./api:/app 
+    depends_on:
+      - db
+  web:
+    build: ./frontend
+    ports:
+      - 9104:8501
+    volumes:
+      - ./frontend:/code
+    depends_on:
+      - db
+      - api
