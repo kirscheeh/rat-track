@@ -95,11 +95,14 @@ def add_appointment(rat_id: int, appointment_data: schemas.AppointmentCreate, db
     db_rat = db.query(models.Rat).filter(models.Rat.id == rat_id).first()
     if db_rat is None:
         raise HTTPException(status_code=404, detail="Rat not found")
+    
+    # Sicherste Methode: Das Schema in ein Dictionary umwandeln 
+    # und der rat_id aus der URL zuweisen
     new_appointment = models.Appointment(
-        rat_id=rat_id,
-        date=appointment_data.date,
-        description=appointment_data.description
+        **appointment_data.model_dump(),
+        rat_id=rat_id
     )
+    
     db.add(new_appointment)
     db.commit()
     db.refresh(new_appointment)

@@ -32,7 +32,7 @@ class AppointmentBase(BaseModel):
     notes: Optional[str] = None
 
 class AppointmentCreate(AppointmentBase):
-    rat_id: int
+    pass
 
 class Appointment(AppointmentBase):
     id: int
@@ -46,7 +46,6 @@ class AppointmentUpdate(BaseModel):
     reason: Optional[str] = None
     cost: Optional[float] = None
     notes: Optional[str] = None
-
 
 class TreatmentBase(BaseModel):
     name: str

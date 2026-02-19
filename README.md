@@ -8,3 +8,6 @@ To keep the overview of the costs, appointments, medications and general health 
 - clone this reposiory obviously
 - ``docker compose up -d` and everything is running!
 - if you have not changed a thing, you can see the website at http://localhost:9104
+
+# TODO
+- fix some of the API calls, not working reliably yet (made a mistake in update/create with the ids )
