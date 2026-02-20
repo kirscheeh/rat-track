@@ -9,16 +9,18 @@ services:
       POSTGRES_DB: rats
     volumes:
       - ./db-data/:/var/lib/postgresql/data/
+    restart: always
   api:
-    build: ./api
+    build: ./backend
     ports: 
       - 9103:180
     environment:
       - DATABASE_URL=postgresql://username:password@db:5432/rats
     volumes:
-      - ./api:/app 
+      - ./backend:/app 
     depends_on:
       - db
+    restart: always
   web:
     build: ./frontend
     ports:
@@ -28,3 +30,4 @@ services:
     depends_on:
       - db
       - api
+    restart: always

@@ -26,7 +26,7 @@ all_rats = fetch_data("rats")
 
 # --- SIDEBAR NAVIGATION ---
 st.sidebar.title("🐀 Rat Tracker")
-main_mode = st.sidebar.selectbox("Hauptbereich wählen:", ["📊 Gesamt-Statistiken", "🏠 Bewohner des Chaos"])
+main_mode = st.sidebar.selectbox("Hauptbereich wählen:", ["🏠 Bewohner des Chaos", "📊 Gesamt-Statistiken"])
 
 # --- MODUS 1: GESAMT-STATISTIKEN ---
 if main_mode == "📊 Gesamt-Statistiken":
