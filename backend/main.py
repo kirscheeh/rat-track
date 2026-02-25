@@ -1,22 +1,14 @@
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
-# Import database first
+from fastapi.exceptions import ResponseValidationError
+from fastapi.responses import JSONResponse
 from database import engine, Base
 
-# Import models after database
 import models
-
-# Import schemas - no rebuild needed anymore
 import schemas
+from routers import rats, weights
 
-# Import all routers
-from routers import rats, weights, appointments, treatments, dashboard
-
-# Create all database tables
 Base.metadata.create_all(bind=engine)    
 
-# FastAPI app with metadata
 app = FastAPI(
     title="Rat Checker API",
     description="A comprehensive API for tracking pet rats' health, weights, and veterinary care",
@@ -25,21 +17,16 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# CORS middleware for frontend integration
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Include all routers
 app.include_router(rats.router)
 app.include_router(weights.router)
-app.include_router(appointments.router)
-app.include_router(treatments.router)
-app.include_router(dashboard.router)
+
+@app.exception_handler(ResponseValidationError)
+async def validation_exception_handler(request, exc):
+    print(f"ResponseValidationError: {exc}") 
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"{str(exc)}"}
+    )
 
 # Root endpoint
 @app.get("/")
