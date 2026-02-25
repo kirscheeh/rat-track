@@ -1,3 +1,5 @@
 db-data/
 __pycache__/
 test/
+images/
+archive_backend/
