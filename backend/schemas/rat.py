@@ -1,46 +1,65 @@
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, field_validator, Field
 from datetime import date
-from typing import Optional, List
-from common import SexEnum, PetStatus
+from typing import List
 
-class RatBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=50)
+from common import SexEnum
+
+class RatValidators:
+    @field_validator('birthday')
+    @classmethod
+    def validate_birthday(cls, v):
+        if v and v > date.today():
+            raise ValueError('Birthday cannot be in the future')
+        return v  
+    
+    @field_validator('name')
+    @classmethod
+    def validate_name(cls, v):
+        if v is not None and not v.strip():
+            raise ValueError('Name cannot be empty')
+        return v.strip() if v is not None else v
+    
+    @field_validator('deathday')
+    @classmethod
+    def validate_deathday(cls, v, values):
+        birthday = values.data.get('birthday')
+        if v and birthday and v <= birthday:
+            raise ValueError('Deathday must be after birthday')
+        return v
+
+class RatBase(BaseModel, RatValidators):
+    name: str = Field(..., min_length=1, max_length=100)
     birthday: date
-    sex: SexEnum  
-    deathday: Optional[date] = None
-    color: Optional[str] = Field(None, max_length=100)
-    eye_color: Optional[str] = Field(None, max_length=20)
-    characteristics: Optional[str] = Field(None, max_length=500)
-    notes: Optional[str] = Field(None, max_length=1000)
+    sex: SexEnum
+    adopted_at: date
 
-    @model_validator(mode="after")
-    def validate_death_after_birth(self):
-        if self.deathday and self.birthday and self.deathday <= self.birthday:
-            raise ValueError("Death date must be after birth date")
-        return self
+    adopted_from: str | None = Field(None, min_length=1, max_length=100)
+    deathday: date | None = Field(None)
+    color: str | None = Field(None, min_length=1, max_length=50)
+    eye_color: str | None = Field(None, min_length=1, max_length=50)
+    characteristics: str | None = Field(None)
+    notes: str | None = Field(None)
+
+    #weights: List[dict] | None = []
+
+class Rat(RatBase): # response schema
+    id: int
+
+    class Config:
+        from_attributes = True
 
 class RatCreate(RatBase):
-    def model_dump(self, **kwargs):
-        """Override to convert enum to string value"""
-        data = super().model_dump(**kwargs)
-        if 'sex' in data and isinstance(data['sex'], SexEnum):
-            data['sex'] = data['sex'].value # convert to one-string
-        return data
+    pass
 
-class RatUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, max_length=50)
-    deathday: Optional[date] = None
-    color: Optional[str] = Field(None, max_length=100)
-    eye_color: Optional[str] = Field(None, max_length=20)
-    characteristics: Optional[str] = Field(None, max_length=500)
-    notes: Optional[str] = Field(None, max_length=1000)
+class RatUpdate(BaseModel, RatValidators):
+    name: str | None = Field(None, min_length=1, max_length=100)
+    birthday: date | None = None
+    sex: SexEnum | None = None
+    adopted_at: date | None = None
 
-class Rat(RatBase):
-    id: int
-    
-    # Remove forward references
-    weights: Optional[List[dict]] = None
-    appointments: Optional[List[dict]] = None
-    treatments: Optional[List[dict]] = None
-    
-    model_config = {"from_attributes": True}
+    adopted_from: str | None = Field(None, min_length=1, max_length=100)
+    deathday: date | None = None
+    color: str | None = Field(None, min_length=1, max_length=50)
+    eye_color: str | None = Field(None, min_length=1, max_length=50)
+    characteristics: str | None = None
+    notes: str | None = None

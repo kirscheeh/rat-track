@@ -1,31 +1,25 @@
-from pydantic import BaseModel, Field, model_validator
-from datetime import datetime
-from typing import Optional
+from pydantic import BaseModel, Field
+from datetime import date
 
 class WeightBase(BaseModel):
-    weight_g: int = Field(..., gt=0, le=2000)
-    weighed_at: datetime = Field(default_factory=datetime.now)
-    notes: Optional[str] = Field(None, max_length=500)
+    weight_g: int = Field(gt=0, description="weight in gram")
+    weighed_at: date
 
-    @model_validator(mode="after")
-    def validate_weight_data(self):
-        if self.weighed_at > datetime.now():
-            raise ValueError("Weigh time cannot be in the future")
-        return self
+    # optional
+    notes: str | None = Field(None)
+
+class Weight(WeightBase):
+    id: int
+    rat_id: int
+
+    class Config:
+        from_attributes = True
 
 class WeightCreate(WeightBase):
     pass
 
 class WeightUpdate(BaseModel):
-    weight_g: Optional[int] = Field(None, gt=0, le=2000)
-    weighed_at: Optional[datetime] = None
-    notes: Optional[str] = Field(None, max_length=500)
-
-class Weight(WeightBase):
-    id: int
-    rat_id: int
     
-    # Remove forward reference
-    rat: Optional[dict] = None
-    
-    model_config = {"from_attributes": True}
+    weight_g: int | None = Field(None, gt=0)
+    weighed_at: date | None = Field(None)
+    notes: str | None = Field(None)
