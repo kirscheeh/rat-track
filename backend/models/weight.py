@@ -1,9 +1,10 @@
-from typing import Optional, TYPE_CHECKING
+from typing import Optional
 from sqlalchemy import ForeignKey, Text, CheckConstraint, Index
 from datetime import date
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
+
 class Weight(Base):
     __tablename__ = "weights"
 

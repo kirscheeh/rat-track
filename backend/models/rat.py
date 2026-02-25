@@ -26,6 +26,9 @@ class Rat(Base):
 
     # relations
     weights = relationship("Weight", back_populates="rat", cascade="all, delete-orphan")
+    appointments = relationship("Appointment", back_populates="rat", cascade="all, delete-orphan")
+    treatments = relationship("Treatment", back_populates="rat", cascade="all, delete-orphan")
+    happenings = relationship("Happening", back_populates="rat", cascade="all, delete-orphan")
 
     # database 
     __table_args__ = (
