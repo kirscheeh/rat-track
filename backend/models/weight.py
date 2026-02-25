@@ -23,6 +23,6 @@ class Weight(Base):
     # database
     __table_args__ = (
         CheckConstraint('weight_g > 0', name='positive_weight'),
-        Index('idx_rat_id', 'rat_id'),
+        Index('idx_weight_rat_id', 'rat_id'),
         Index('idx_weight_at', 'weighed_at'),
     )

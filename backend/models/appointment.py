@@ -1,7 +1,7 @@
 from typing import Optional
-from sqlalchemy import ForeignKey, String, Text, CheckConstraint, Index
+from sqlalchemy import ForeignKey, String, CheckConstraint, Index
 from datetime import date
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
 from common import ApptStatus
@@ -17,12 +17,12 @@ class Appointment(Base):
     status: Mapped[ApptStatus] = mapped_column(String(20), default=ApptStatus.SCHEDULED)
 
     # can be updated after appointment
-    vet_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    cost: Mapped[Optional[float]] = mapped_column(nullable=True)
-    diagnosis: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
-    treatment_plan: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
-    follow_up_needed: Mapped[Optional[bool]] = mapped_column(nullable=True)
-    notes: Mapped[Optional[str]] = mapped_column(String(400), nullable=True)
+    vet_name: Mapped[Optional[str]] = mapped_column(String(100))
+    cost: Mapped[Optional[float]] = mapped_column()
+    diagnosis: Mapped[Optional[str]] = mapped_column(String(200))
+    treatment_plan: Mapped[Optional[str]] = mapped_column(String(200))
+    follow_up_needed: Mapped[Optional[bool]] = mapped_column()
+    notes: Mapped[Optional[str]] = mapped_column(String(400))
    
     # relationship
     rat = relationship("Rat", back_populates="vet_appts")

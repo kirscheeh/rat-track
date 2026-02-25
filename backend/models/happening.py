@@ -15,3 +15,9 @@ class Happening(Base):
 
     # relationship
     rat = relationship("Rat", back_populates="happenings")
+
+    __table_args__ = (
+        CheckConstraint("note != ''", name="ck_happening_note_not_empty"),
+        Index("ix_happening_rat_id", "rat_id"),
+        Index("ix_happening_noted_at", "noted_at"),
+    )

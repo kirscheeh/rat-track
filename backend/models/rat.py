@@ -32,9 +32,9 @@ class Rat(Base):
 
     # database 
     __table_args__ = (
-        CheckConstraint('birthday <= deathday', name='valid_lifespan'), 
+        CheckConstraint('deathday IS NULL OR birthday <= deathday', name='valid_lifespan'), 
         CheckConstraint('birthday <= CURRENT_DATE', name='valid_birthday'),
-        CheckConstraint('adopted_at <= deathday AND birthday <= adopted_at', name="valid_adotion_date"),
+        CheckConstraint('deathday IS NULL OR (adopted_at <= deathday AND birthday <= adopted_at)', name="valid_adotion_date"),
         CheckConstraint("name != ''", name='name_not_empty'),
         Index('idx_rat_name', 'name'))
 

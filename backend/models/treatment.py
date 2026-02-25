@@ -14,10 +14,10 @@ class Treatment(Base):
     dosage: Mapped[str] = mapped_column(String(50))
     frequency: Mapped[str] = mapped_column(String(50))
     start_date: Mapped[date] = mapped_column()
-    end_date: Mapped[date] = mapped_column(nullable=True)
-   
+    
     # optional
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    end_date: Mapped[Optional[date]] = mapped_column()
+    notes: Mapped[Optional[str]] = mapped_column(Text)
 
     # relationship
     rat = relationship("Rat", back_populates="treatments")
