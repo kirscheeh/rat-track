@@ -1,49 +1,45 @@
-from database import Base
-from common import SexEnum, PetStatus
-
-from sqlalchemy import Column, ForeignKey, Index, Date, func
-from sqlalchemy import Integer, String, Enum, Text
-from sqlalchemy.orm import relationship
-
+from typing import Optional
+from sqlalchemy import ForeignKey, String, Text, CheckConstraint, Index
 from datetime import date
-from dateutil.relativedelta import relativedelta
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from common import SexEnum
+from .base import Base
 
 class Rat(Base):
     __tablename__ = "rats"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(50), nullable=False)
-    birthday = Column(Date, nullable=False, index=True)  
-    
-    sex = Column(String(1), nullable=False) 
-    
-    deathday = Column(Date, nullable=True)
-    
-    # Physical characteristics
-    color = Column(String(100), nullable=True)
-    eye_color = Column(String(20), nullable=True) 
-    characteristics = Column(Text, nullable=True)
-    notes = Column(Text, nullable=True)
+    # mandatory
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    birthday: Mapped[date] = mapped_column()
+    sex: Mapped[SexEnum] = mapped_column()
+    adopted_at: Mapped[date] = mapped_column()
 
-    # Relationships
+    # optional
+    adopted_from: Mapped[Optional[str]] = mapped_column(String(100))
+    deathday: Mapped[Optional[date]] = mapped_column()
+    color: Mapped[Optional[str]] = mapped_column(String(50))
+    eye_color: Mapped[Optional[str]] = mapped_column(String(50))
+    characteristics: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+    # relations
     weights = relationship("Weight", back_populates="rat", cascade="all, delete-orphan")
-    appointments = relationship("Appointment", back_populates="rat", cascade="all, delete-orphan")
-    treatments = relationship("Treatment", back_populates="rat", cascade="all, delete-orphan")
 
-    @property
-    def age_days(self) -> int:
-        end_date = self.deathday or date.today()
-        return (end_date - self.birthday).days
+    # database 
+    __table_args__ = (
+        CheckConstraint('birthday <= deathday', name='valid_lifespan'), 
+        CheckConstraint('birthday <= CURRENT_DATE', name='valid_birthday'),
+        CheckConstraint('adopted_at <= deathday AND birthday <= adopted_at', name="valid_adotion_date"),
+        CheckConstraint("name != ''", name='name_not_empty'),
+        Index('idx_rat_name', 'name'))
 
-    @property
-    def age_months(self) -> int:
-        end_date = self.deathday or date.today()
-        delta = relativedelta(end_date, self.birthday)
-        return delta.years * 12 + delta.months
-
-    @property
-    def status(self) -> PetStatus:
-        return PetStatus.DECEASED if self.deathday else PetStatus.ALIVE
-
-    def __repr__(self):
-        return f"<Rat(name='{self.name}', age={self.age_months}mo, status={self.status.value})>"
+    # functions
+    def __repr__(self) -> str:
+        return (
+            f"Rat(id={self.id!r}, name={self.name!r}, sex={self.sex!r}, "
+            f"birthday={self.birthday!r}, deathday={self.deathday!r}, "
+            f"adopted_at={self.adopted_at!r}, adopted_from={self.adopted_from!r}, "
+            f"color={self.color!r}, eye_color={self.eye_color!r})"
+        )

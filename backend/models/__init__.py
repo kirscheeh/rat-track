@@ -1,6 +1,4 @@
 from .rat import Rat
-from .weight import Weight  
-from .appointment import Appointment
-from .treatment import Treatment
+from .weight import Weight
 
-__all__ = ["Rat", "Weight", "Appointment", "Treatment"]
+_all_ = ["Rat", "Weight"]

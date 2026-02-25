@@ -1,27 +1,27 @@
-from database import Base
+from typing import Optional, TYPE_CHECKING
+from sqlalchemy import ForeignKey, Text, CheckConstraint, Index
+from datetime import date
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from sqlalchemy import Column, ForeignKey, Index
-from sqlalchemy import Integer, Text, DateTime
-from sqlalchemy.orm import relationship
-
-from datetime import datetime
-
+from .base import Base
 class Weight(Base):
     __tablename__ = "weights"
 
-    id = Column(Integer, primary_key=True, index=True)
-    rat_id = Column(Integer, ForeignKey("rats.id", ondelete="CASCADE"))
-    
-    weight_g = Column(Integer, nullable=False)
-    weighed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    
-    notes = Column(Text, nullable=True)
+    # mandatory
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rat_id: Mapped[int] = mapped_column(ForeignKey("rats.id", ondelete="CASCADE"))
+    weight_g: Mapped[int] = mapped_column()
+    weighed_at: Mapped[date] = mapped_column()
 
+    # optional
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+    # relationship
     rat = relationship("Rat", back_populates="weights")
 
+    # database
     __table_args__ = (
-        Index('idx_rat_weighed_at', 'rat_id', 'weighed_at'), 
+        CheckConstraint('weight_g > 0', name='positive_weight'),
+        Index('idx_rat_id', 'rat_id'),
+        Index('idx_weight_at', 'weighed_at'),
     )
-
-    def __repr__(self):
-        return f"<Weight(rat_id={self.rat_id}, weight_g={self.weight_g}, weighed_at={self.weighed_at})>"
