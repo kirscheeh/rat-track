@@ -1,9 +1,8 @@
-from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import or_, select
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session
+from sqlalchemy import select
 
-from typing import List, Optional, Tuple
-from datetime import date, timedelta
+from typing import List, Tuple
+from datetime import date
 from dateutil.relativedelta import relativedelta
 
 import models
@@ -25,14 +24,18 @@ def create_rat(db: Session, rat: schemas.RatCreate) -> Tuple[schemas.Rat | None,
         db.rollback()
         return None, str(e)
     
-def read_rat(db: Session, rat_id: int) -> schemas.Rat | None:
-    return db.get(models.Rat, rat_id)
-
-def update_rat(db: Session, rat_id: int, update: schemas.RatUpdate) -> Tuple[schemas.Rat | None, str | None]:
-    rat = read_rat(db, rat_id)
-
+def read_rat(db: Session, rat_id: int) -> Tuple[schemas.Rat | None, str | None]:
+    rat = db.get(models.Rat, rat_id)
     if not rat:
         return None, f"No entry with id {rat_id} in rats"
+    return rat, None
+
+def update_rat(db: Session, rat_id: int, update: schemas.RatUpdate) -> Tuple[schemas.Rat | None, str | None]:
+    rat, error = read_rat(db, rat_id)
+
+    if error:
+        return None, error
+    
     try:
         data = update.model_dump(exclude_unset=True)
 
@@ -49,10 +52,10 @@ def update_rat(db: Session, rat_id: int, update: schemas.RatUpdate) -> Tuple[sch
         return None, str(e)
 
 def delete_rat(db: Session, rat_id: int) -> Tuple[schemas.Rat | None, str | None]:
-    rat = read_rat(db, rat_id)
+    rat, error = read_rat(db, rat_id)
 
-    if not rat:
-        return None, f"No entry with id {rat_id} in rats"
+    if error:
+        return None, error
     
     try:
         db.delete(rat)
@@ -101,14 +104,15 @@ def get_rats_by_sex(db: Session, sex: SexEnum, include_dead: bool = False) -> Tu
     except Exception as e:
         return [], str(e)
 
-def get_age(db: Session, rat_id: int) -> int | None:
-    # age in months
-    rat = read_rat(db, rat_id)
+def get_age(db: Session, rat_id: int) -> Tuple[int | None, str | None]:
+    rat, error = read_rat(db, rat_id)
 
-    if not rat:
-        return None
+    if error:
+        return None, error
     
     end_date = rat.deathday if rat.deathday else date.today()
     age = relativedelta(end_date, rat.birthday)
     
-    return age.years * 12 + age.months
+    return age.years * 12 + age.months, None
+
+

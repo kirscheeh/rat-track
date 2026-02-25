@@ -1,6 +1,6 @@
 from typing import Optional
-from sqlalchemy import ForeignKey, String, CheckConstraint, Index
-from datetime import date
+from sqlalchemy import ForeignKey, String, CheckConstraint, Index, DateTime
+from datetime import date, datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
@@ -11,7 +11,7 @@ class Appointment(Base):
     # mandatory at creation
     id: Mapped[int] = mapped_column(primary_key=True)
     rat_id: Mapped[int] = mapped_column(ForeignKey("rats.id", ondelete="CASCADE"))
-    appt_date: Mapped[date] = mapped_column()
+    appt_date: Mapped[datetime] = mapped_column(DateTime)
     reason: Mapped[str] = mapped_column(String(200))
     vet_clinic: Mapped[str] = mapped_column(String(200))
     status: Mapped[ApptStatus] = mapped_column(String(20), default=ApptStatus.SCHEDULED)

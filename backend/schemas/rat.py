@@ -1,6 +1,5 @@
-from pydantic import BaseModel, field_validator, Field
+from pydantic import BaseModel, field_validator, Field, model_validator
 from datetime import date
-from typing import List
 
 from common import SexEnum
 
@@ -19,8 +18,7 @@ class RatValidators:
             raise ValueError('Name cannot be empty')
         return v.strip() if v is not None else v
     
-    @field_validator('deathday')
-    @classmethod
+    @model_validator('deathday')
     def validate_deathday(cls, v, values):
         birthday = values.data.get('birthday')
         if v and birthday and v <= birthday:
