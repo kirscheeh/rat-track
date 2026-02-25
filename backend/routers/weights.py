@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException, Depends
+
+
 from typing import List
+from sqlalchemy.orm import Session
 
 from database import get_db
+import cruds
 import schemas
-import crud
 
 router = APIRouter(
     prefix="/weights",
@@ -12,44 +14,58 @@ router = APIRouter(
     responses={404: {"description": "Not found"}},
 )
 
-@router.get("/", response_model=List[schemas.Weight])
-def get_all_weights(db: Session = Depends(get_db)):
-    """Get all weight records"""
-    return crud.get_weights(db)
+@router.post("/rats/{rat_id}", response_model=schemas.Weight)
+def add_weight(rat_id: int, data: schemas.WeightCreate, db: Session = Depends(get_db)):
+    weight, error = cruds.create_weight(db, rat_id, data)
 
+    if not weight:
+        raise HTTPException(status_code=404, detail=error)
+    
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+    
+    return weight
+    
 @router.get("/{weight_id}", response_model=schemas.Weight)
 def get_weight(weight_id: int, db: Session = Depends(get_db)):
-    """Get a specific weight record"""
-    weight = crud.get_weight(db, weight_id)
+    weight = cruds.read_weight(db, weight_id)
+
     if not weight:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Weight with ID {weight_id} not found"
-        )
+        raise HTTPException(status_code=500, detail=f"Weight with id {weight_id} does not exist.")
+
     return weight
 
+@router.get("/rats/{rat_id}", response_model=List[schemas.Weight])
+def get_weights_of_rat(rat_id: int, db: Session = Depends(get_db)):
+    weight, error = cruds.get_rat_weight_history(db, rat_id)
+
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+
+    return weight
+
+
+
 @router.put("/{weight_id}", response_model=schemas.Weight)
-def update_weight(
-    weight_id: int,
-    weight_update: schemas.WeightUpdate,
-    db: Session = Depends(get_db)
-):
-    """Update a weight record"""
-    weight = crud.update_weight(db, weight_id, weight_update)
+def update_weight(weight_id: int, data: schemas.WeightCreate, db: Session = Depends(get_db)):
+    weight, error = cruds.update_weight(db, weight_id, data)
+
     if not weight:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Weight with ID {weight_id} not found"
-        )
+        raise HTTPException(status_code=404, detail=error)
+    
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+    
     return weight
 
 @router.delete("/{weight_id}", response_model=schemas.Weight)
 def delete_weight(weight_id: int, db: Session = Depends(get_db)):
-    """Delete a weight record"""
-    weight = crud.delete_weight(db, weight_id)
+    weight, error = cruds.delete_weight(db, weight_id)
+
     if not weight:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Weight with ID {weight_id} not found"
-        )
+        raise HTTPException(status_code=404, detail=error)
+    
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+    
     return weight
