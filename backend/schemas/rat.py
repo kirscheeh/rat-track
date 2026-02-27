@@ -7,9 +7,9 @@ class RatValidators:
     @field_validator('birthday')
     @classmethod
     def validate_birthday(cls, v):
-        if v and v > date.today():
+        if v is not None and v > date.today():
             raise ValueError('Birthday cannot be in the future')
-        return v  
+        return v
     
     @field_validator('name')
     @classmethod
@@ -18,7 +18,8 @@ class RatValidators:
             raise ValueError('Name cannot be empty')
         return v.strip() if v is not None else v
     
-    @model_validator('deathday')
+    @field_validator('deathday')
+    @classmethod
     def validate_deathday(cls, v, values):
         birthday = values.data.get('birthday')
         if v and birthday and v <= birthday:
@@ -43,8 +44,7 @@ class RatBase(BaseModel, RatValidators):
 class Rat(RatBase): # response schema
     id: int
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 class RatCreate(RatBase):
     pass

@@ -2,20 +2,21 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func
 from typing import List, Tuple
 from datetime import datetime, timezone
+from decimal import Decimal
 
 import models
 import schemas
 from cruds.rats import read_rat
 
 
-# CRUD
-def create_appointment(db: Session, rat_id: int, appointment: schemas.AppointmentCreate) -> Tuple[schemas.Appointment | None, str | None]:
+
+def create_appointment(db: Session, rat_id: int, appointment: schemas.AppointmentCreate) -> Tuple[models.Appointment | None, str | None]:
+    _, error = read_rat(db, rat_id)
+
+    if error:
+        return None, error
+    
     try:
-        _, error = read_rat(db, rat_id)
-
-        if error:
-            return None, error
-
         new_appointment = models.Appointment(**appointment.model_dump(), rat_id=rat_id)
 
         db.add(new_appointment)
@@ -27,13 +28,13 @@ def create_appointment(db: Session, rat_id: int, appointment: schemas.Appointmen
         db.rollback()
         return None, str(e)
 
-def read_appointment(db: Session, appointment_id: int) -> Tuple[schemas.Appointment | None, str | None]:
+def read_appointment(db: Session, appointment_id: int) -> Tuple[models.Appointment | None, str | None]:
     appointment = db.get(models.Appointment, appointment_id)
     if not appointment:
         return None, f"No entry with id {appointment_id} in appointments"
     return appointment, None
 
-def update_appointment(db: Session, appointment_id: int, update: schemas.AppointmentUpdate) -> Tuple[schemas.Appointment | None, str | None]:
+def update_appointment(db: Session, appointment_id: int, update: schemas.AppointmentUpdate) -> Tuple[models.Appointment | None, str | None]:
     appointment, error = read_appointment(db, appointment_id)
 
     if error:
@@ -49,7 +50,7 @@ def update_appointment(db: Session, appointment_id: int, update: schemas.Appoint
         db.rollback()
         return None, str(e)
 
-def delete_appointment(db: Session, appointment_id: int) -> Tuple[schemas.Appointment | None, str | None]:
+def delete_appointment(db: Session, appointment_id: int) -> Tuple[models.Appointment | None, str | None]:
     appointment, error = read_appointment(db, appointment_id)
 
     if error:
@@ -63,8 +64,7 @@ def delete_appointment(db: Session, appointment_id: int) -> Tuple[schemas.Appoin
         db.rollback()
         return None, str(e)
 
-# special CRUDs related to rats
-def get_rat_appointment_history(db: Session, rat_id: int) -> Tuple[List[schemas.Appointment], str | None]:
+def get_rat_appointment_history(db: Session, rat_id: int) -> Tuple[List[models.Appointment], str | None]:
     _, error = read_rat(db, rat_id)
 
     if error:
@@ -80,21 +80,7 @@ def get_rat_appointment_history(db: Session, rat_id: int) -> Tuple[List[schemas.
     except Exception as e:
         return [], str(e)
 
-def get_appointments(db: Session, rat_id: int) -> Tuple[List[schemas.Appointment], str | None]:
-    _, error = read_rat(db, rat_id)
-
-    if error:
-        return [], error
-
-    try:
-        appointments = db.scalars(
-            select(models.Appointment).where(models.Appointment.rat_id == rat_id).order_by(models.Appointment.appt_date.desc())
-        ).all()
-        return appointments, None
-    except Exception as e:
-        return [], str(e)
-
-def get_costs(db: Session, rat_id: int) -> Tuple[float | None, str | None]:
+def get_costs(db: Session, rat_id: int) -> Tuple[Decimal | None, str | None]:
     _, error = read_rat(db, rat_id)
 
     if error:
@@ -109,7 +95,7 @@ def get_costs(db: Session, rat_id: int) -> Tuple[float | None, str | None]:
     except Exception as e:
         return None, str(e)
 
-def get_most_expensive_appointment(db: Session, rat_id: int) -> Tuple[schemas.Appointment | None, str | None]:
+def get_most_expensive_appointment(db: Session, rat_id: int) -> Tuple[models.Appointment | None, str | None]:
     _, error = read_rat(db, rat_id)
 
     if error:
@@ -127,7 +113,8 @@ def get_most_expensive_appointment(db: Session, rat_id: int) -> Tuple[schemas.Ap
     except Exception as e:
         return None, str(e)
 
-def get_follow_ups(db: Session, rat_id: int) -> Tuple[List[schemas.Appointment], str | None]:
+def get_follow_ups(db: Session, rat_id: int) -> Tuple[List[models.Appointment], str | None]:
+    """Given a rat, lists all appointments where follow-up appointments are requireds"""
     _, error = read_rat(db, rat_id)
 
     if error:
@@ -147,12 +134,11 @@ def get_follow_ups(db: Session, rat_id: int) -> Tuple[List[schemas.Appointment],
     except Exception as e:
         return [], str(e)
 
-def get_upcoming_appointments(db: Session, rat_id: int) -> Tuple[List[schemas.Appointment], str | None]:
+def get_upcoming_appointments(db: Session, rat_id: int) -> Tuple[List[models.Appointment], str | None]:
+    _, error = read_rat(db, rat_id)
+    if error:
+        return [], error
     try:
-        _, error = read_rat(db, rat_id)
-        if error:
-            return [], error
-
         now = datetime.now(timezone.utc)
         stmt = (
             select(models.Appointment)
@@ -168,7 +154,7 @@ def get_upcoming_appointments(db: Session, rat_id: int) -> Tuple[List[schemas.Ap
         return [], str(e)
     
 # for stats dashboard
-def get_total_costs(db: Session) -> Tuple[float | None, str | None]:
+def get_total_costs(db: Session) -> Tuple[Decimal | None, str | None]:
     try:
         total_cost = db.scalar(
             select(func.coalesce(func.sum(models.Appointment.cost), 0.0))
@@ -176,6 +162,15 @@ def get_total_costs(db: Session) -> Tuple[float | None, str | None]:
         return total_cost, None
     except Exception as e:
         return None, str(e)
+    
+def get_appointments(db: Session) -> Tuple[List[models.Appointment], str | None]:
+    try:
+        appointments = db.scalars(
+            select(models.Appointment).order_by(models.Appointment.appt_date.desc())
+        ).all()
+        return appointments, None
+    except Exception as e:
+        return [], str(e)
     
 
  

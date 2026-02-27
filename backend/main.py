@@ -1,13 +1,15 @@
 from fastapi import FastAPI
 from fastapi.exceptions import ResponseValidationError
 from fastapi.responses import JSONResponse
-from database import engine, Base
-
+from database import engine
+import logging
 import models
-import schemas
-from routers import rats, weights
 
-Base.metadata.create_all(bind=engine)    
+from routers import rats, weights, treatments, appointments, happenings
+
+models.Base.metadata.create_all(bind=engine)    
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Rat Checker API",
@@ -19,13 +21,16 @@ app = FastAPI(
 
 app.include_router(rats.router)
 app.include_router(weights.router)
+app.include_router(treatments.router)
+app.include_router(appointments.router)
+app.include_router(happenings.router)
 
 @app.exception_handler(ResponseValidationError)
 async def validation_exception_handler(request, exc):
-    print(f"ResponseValidationError: {exc}") 
+    logger.error(f"ResponseValidationError: {exc}") 
     return JSONResponse(
         status_code=500,
-        content={"detail": f"{str(exc)}"}
+        content={"detail": str(exec)}
     )
 
 # Root endpoint

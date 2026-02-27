@@ -9,8 +9,7 @@ import models
 import schemas
 from common import SexEnum
 
-# standard CRUD
-def create_rat(db: Session, rat: schemas.RatCreate) -> Tuple[schemas.Rat | None, str | None]:
+def create_rat(db: Session, rat: schemas.RatCreate) -> Tuple[models.Rat | None, str | None]:
     try:
         new_rat = models.Rat(**rat.model_dump())
 
@@ -24,13 +23,13 @@ def create_rat(db: Session, rat: schemas.RatCreate) -> Tuple[schemas.Rat | None,
         db.rollback()
         return None, str(e)
     
-def read_rat(db: Session, rat_id: int) -> Tuple[schemas.Rat | None, str | None]:
+def read_rat(db: Session, rat_id: int) -> Tuple[models.Rat | None, str | None]:
     rat = db.get(models.Rat, rat_id)
     if not rat:
         return None, f"No entry with id {rat_id} in rats"
     return rat, None
 
-def update_rat(db: Session, rat_id: int, update: schemas.RatUpdate) -> Tuple[schemas.Rat | None, str | None]:
+def update_rat(db: Session, rat_id: int, update: schemas.RatUpdate) -> Tuple[models.Rat | None, str | None]:
     rat, error = read_rat(db, rat_id)
 
     if error:
@@ -51,7 +50,7 @@ def update_rat(db: Session, rat_id: int, update: schemas.RatUpdate) -> Tuple[sch
         db.rollback()
         return None, str(e)
 
-def delete_rat(db: Session, rat_id: int) -> Tuple[schemas.Rat | None, str | None]:
+def delete_rat(db: Session, rat_id: int) -> Tuple[models.Rat | None, str | None]:
     rat, error = read_rat(db, rat_id)
 
     if error:
@@ -67,33 +66,37 @@ def delete_rat(db: Session, rat_id: int) -> Tuple[schemas.Rat | None, str | None
         db.rollback()
         return None, str(e)
 
-# additional CRUD
-def get_rats(db: Session) -> Tuple[List[schemas.Rat], str | None]:
+def get_rats(db: Session) -> Tuple[List[models.Rat], str | None]:
     try:
         return db.scalars(select(models.Rat)).all(), None
     except Exception as e:
         return [], str(e)  
 
-def get_rats_alive(db: Session) -> Tuple[List[schemas.Rat], str | None]:
+def get_rats_alive(db: Session) -> Tuple[List[models.Rat], str | None]:
     try:
         return db.scalars(select(models.Rat).where(models.Rat.deathday.is_(None))).all(), None
     except Exception as e:
         return [], str(e)
 
-def get_rats_dead(db: Session) -> Tuple[List[schemas.Rat], str | None]:
+def get_rats_dead(db: Session) -> Tuple[List[models.Rat], str | None]:
     try:
         return db.scalars(select(models.Rat).where(models.Rat.deathday.is_not(None))).all(), None
     except Exception as e:
         return [], str(e)
 
-def get_rat_by_name(db: Session, name:str) -> Tuple[schemas.Rat | None, str | None]:
+def get_rat_by_name(db: Session, name:str) -> Tuple[models.Rat | None, str | None]:
     # default: only living rats
     try:
-        return db.scalars(select(models.Rat).where(models.Rat.deathday.is_(None), models.Rat.name == name)).first(), None
+        rat =  db.scalars(select(models.Rat).where(models.Rat.deathday.is_(None), models.Rat.name == name)).first()
+
+        if not rat: 
+            return None, f"No living rat with name '{name}'"
+        
+        return rat, None
     except Exception as e:
         return None, str(e)
 
-def get_rats_by_sex(db: Session, sex: SexEnum, include_dead: bool = False) -> Tuple[List[schemas.Rat], str | None]:
+def get_rats_by_sex(db: Session, sex: SexEnum, include_dead: bool = False) -> Tuple[List[models.Rat], str | None]:
     try:
         query = select(models.Rat).where(models.Rat.sex == sex)
         
@@ -105,6 +108,7 @@ def get_rats_by_sex(db: Session, sex: SexEnum, include_dead: bool = False) -> Tu
         return [], str(e)
 
 def get_age(db: Session, rat_id: int) -> Tuple[int | None, str | None]:
+    """ Returns age in months if rat is alive, otherwise return age at time of death in months."
     rat, error = read_rat(db, rat_id)
 
     if error:

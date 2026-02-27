@@ -1,9 +1,8 @@
-from typing import Optional
 from sqlalchemy import ForeignKey, Text, CheckConstraint, Index
 from datetime import date
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .base import Base
+from . import Base
 
 class Weight(Base):
     __tablename__ = "weights"
@@ -15,7 +14,7 @@ class Weight(Base):
     weighed_at: Mapped[date] = mapped_column()
 
     # optional
-    notes: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
 
     # relationship
     rat = relationship("Rat", back_populates="weights")

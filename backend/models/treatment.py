@@ -1,14 +1,13 @@
-from typing import Optional
 from sqlalchemy import ForeignKey, String, Text, CheckConstraint, Index
 from datetime import date
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from . import Base
 
-from .base import Base
 
 class Treatment(Base):
     __tablename__ = "treatments"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
     rat_id: Mapped[int] = mapped_column(ForeignKey("rats.id", ondelete="CASCADE"))
     medication_name: Mapped[str] = mapped_column(String(100))
     dosage: Mapped[str] = mapped_column(String(50))
@@ -16,8 +15,8 @@ class Treatment(Base):
     start_date: Mapped[date] = mapped_column()
     
     # optional
-    end_date: Mapped[Optional[date]] = mapped_column()
-    notes: Mapped[Optional[str]] = mapped_column(Text)
+    end_date: Mapped[date | None] = mapped_column()
+    notes: Mapped[str | None] = mapped_column(Text)
 
     # relationship
     rat = relationship("Rat", back_populates="treatments")

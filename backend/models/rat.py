@@ -1,10 +1,9 @@
-from typing import Optional
-from sqlalchemy import ForeignKey, String, Text, CheckConstraint, Index
+from sqlalchemy import String, Text, CheckConstraint, Index
 from datetime import date
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from common import SexEnum
-from .base import Base
+from . import Base
 
 class Rat(Base):
     __tablename__ = "rats"
@@ -17,12 +16,12 @@ class Rat(Base):
     adopted_at: Mapped[date] = mapped_column()
 
     # optional
-    adopted_from: Mapped[Optional[str]] = mapped_column(String(100))
-    deathday: Mapped[Optional[date]] = mapped_column()
-    color: Mapped[Optional[str]] = mapped_column(String(50))
-    eye_color: Mapped[Optional[str]] = mapped_column(String(50))
-    characteristics: Mapped[Optional[str]] = mapped_column(Text)
-    notes: Mapped[Optional[str]] = mapped_column(Text)
+    adopted_from: Mapped[str | None] = mapped_column(String(100))
+    deathday: Mapped[date | None] = mapped_column()
+    color: Mapped[str | None] = mapped_column(String(50))
+    eye_color: Mapped[str | None] = mapped_column(String(50))
+    characteristics: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
 
     # relations
     weights = relationship("Weight", back_populates="rat", cascade="all, delete-orphan")
@@ -30,15 +29,13 @@ class Rat(Base):
     treatments = relationship("Treatment", back_populates="rat", cascade="all, delete-orphan")
     happenings = relationship("Happening", back_populates="rat", cascade="all, delete-orphan")
 
-    # database 
     __table_args__ = (
         CheckConstraint('deathday IS NULL OR birthday <= deathday', name='valid_lifespan'), 
         CheckConstraint('birthday <= CURRENT_DATE', name='valid_birthday'),
-        CheckConstraint('deathday IS NULL OR (adopted_at <= deathday AND birthday <= adopted_at)', name="valid_adotion_date"),
+        CheckConstraint('birthday <= adopted_at', name='valid_adoption_date'),
         CheckConstraint("name != ''", name='name_not_empty'),
         Index('idx_rat_name', 'name'))
 
-    # functions
     def __repr__(self) -> str:
         return (
             f"Rat(id={self.id!r}, name={self.name!r}, sex={self.sex!r}, "

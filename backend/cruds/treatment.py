@@ -6,15 +6,13 @@ import models
 import schemas
 from cruds.rats import read_rat
 
-# CRUD
-def create_treatment(db: Session, rat_id: int, treatment: schemas.TreatmentCreate) -> Tuple[schemas.Treatment | None, str | None]:
+def create_treatment(db: Session, rat_id: int, treatment: schemas.TreatmentCreate) -> Tuple[models.Treatment | None, str | None]:
     _, error = read_rat(db, rat_id)
         
     if error:
         return None, error
-
-
     try:   
+        
         new_treatment = models.Treatment(**treatment.model_dump(), rat_id=rat_id)
 
         db.add(new_treatment)
@@ -26,13 +24,13 @@ def create_treatment(db: Session, rat_id: int, treatment: schemas.TreatmentCreat
         db.rollback()
         return None, str(e)
 
-def read_treatment(db: Session, treatment_id: int) -> Tuple[schemas.Treatment | None, str | None]:
+def read_treatment(db: Session, treatment_id: int) -> Tuple[models.Treatment | None, str | None]:
     treatment = db.get(models.Treatment, treatment_id)
     if not treatment:
         return None, f"No entry with id {treatment_id} in treatments"
     return treatment, None
 
-def update_treatment(db: Session, treatment_id: int, update: schemas.TreatmentUpdate) -> Tuple[schemas.Treatment | None, str | None]:
+def update_treatment(db: Session, treatment_id: int, update: schemas.TreatmentUpdate) -> Tuple[models.Treatment | None, str | None]:
     treatment, error = read_treatment(db, treatment_id)
 
     if error:
@@ -48,7 +46,7 @@ def update_treatment(db: Session, treatment_id: int, update: schemas.TreatmentUp
         db.rollback()
         return None, str(e)
     
-def delete_treatment(db: Session, treatment_id: int) -> Tuple[schemas.Treatment | None, str | None]:
+def delete_treatment(db: Session, treatment_id: int) -> Tuple[models.Treatment | None, str | None]:
     treatment, error = read_treatment(db, treatment_id)
 
     if error:
@@ -63,15 +61,18 @@ def delete_treatment(db: Session, treatment_id: int) -> Tuple[schemas.Treatment 
         return None, str(e)
     
 
-# specialized functions related to rat
-def get_rat_treatment_history(db: Session, rat_id: int) -> Tuple[List[schemas.Treatment], str | None]:
+def get_rat_treatment_history(db: Session, rat_id: int) -> Tuple[List[models.Treatment], str | None]:
     _, error = read_rat(db, rat_id)
 
     if error:
         return [], error
     
     try:
-        stmt = select(models.Treatment).where(models.Treatment.rat_id == rat_id)
+        stmt = (
+            select(models.Treatment)
+            .where(models.Treatment.rat_id == rat_id)
+            .order_by(models.Treatment.start_date.desc())
+        )
         treatments = db.scalars(stmt).all()
 
         return treatments, None
@@ -80,23 +81,16 @@ def get_rat_treatment_history(db: Session, rat_id: int) -> Tuple[List[schemas.Tr
         return [], str(e)
 
 
-def get_latest_treatment(db: Session, rat_id: int) -> Tuple[schemas.Treatment | None, str | None]:
-    _, error = read_rat(db, rat_id)
+def get_latest_treatment(db: Session, rat_id: int) -> Tuple[models.Treatment | None, str | None]:
+    treatments, error = get_rat_treatment_history(db, rat_id)
 
     if error:
         return None, error
-    
-    try:
-        stmt = select(models.Treatment).where(models.Treatment.rat_id == rat_id).order_by(models.Treatment.start_date.desc())
-        treatment = db.scalars(stmt).first()
 
-        return treatment, None
-    
-    except Exception as e:
-        return None, str(e)
+    return (treatments[0] if treatments else None), None
 
 
-def get_active_treatments(db: Session, rat_id: int) -> Tuple[List[schemas.Treatment], str | None]:
+def get_active_treatments(db: Session, rat_id: int) -> Tuple[List[models.Treatment], str | None]:
     _, error = read_rat(db, rat_id)
     if error:
         return [], error

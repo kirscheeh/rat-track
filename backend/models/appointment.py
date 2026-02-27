@@ -1,10 +1,11 @@
-from typing import Optional
-from sqlalchemy import ForeignKey, String, CheckConstraint, Index, DateTime
-from datetime import date, datetime
+from sqlalchemy import Numeric, ForeignKey, String, CheckConstraint, Index, DateTime
+from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from decimal import Decimal
 
-from .base import Base
 from common import ApptStatus
+from . import Base
+
 class Appointment(Base):
     __tablename__ = "vet_appts"
 
@@ -16,16 +17,16 @@ class Appointment(Base):
     vet_clinic: Mapped[str] = mapped_column(String(200))
     status: Mapped[ApptStatus] = mapped_column(String(20), default=ApptStatus.SCHEDULED)
 
-    # can be updated after appointment
-    vet_name: Mapped[Optional[str]] = mapped_column(String(100))
-    cost: Mapped[Optional[float]] = mapped_column()
-    diagnosis: Mapped[Optional[str]] = mapped_column(String(200))
-    treatment_plan: Mapped[Optional[str]] = mapped_column(String(200))
-    follow_up_needed: Mapped[Optional[bool]] = mapped_column()
-    notes: Mapped[Optional[str]] = mapped_column(String(400))
+    # optional / can be updated after appointment
+    vet_name: Mapped[str | None] = mapped_column(String(100))
+    cost: Mapped[Decimal | None] = mapped_column(Numeric(8,2))
+    diagnosis: Mapped[str | None] = mapped_column(String(200))
+    treatment_plan: Mapped[str | None] = mapped_column(String(200))
+    follow_up_needed: Mapped[bool | None] = mapped_column()
+    notes: Mapped[str | None] = mapped_column(String(400))
    
     # relationship
-    rat = relationship("Rat", back_populates="vet_appts")
+    rat = relationship("Rat", back_populates="appointments")
 
     __table_args__ = (
         CheckConstraint(
@@ -44,8 +45,3 @@ class Appointment(Base):
         Index("ix_appt_date", "appt_date"),
         Index("ix_appt_unique", "rat_id", "appt_date", "vet_clinic", unique=True),
     )
-
-
-   
-
- 
