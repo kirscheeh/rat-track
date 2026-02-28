@@ -60,7 +60,6 @@ def delete_happening(db: Session, happening_id: int) -> Tuple[models.Happening |
         db.rollback()
         return None, str(e)
     
-# specialized CRUDs for rats
 def get_rat_happening_history(db: Session, rat_id: int) -> Tuple[List[models.Happening], str | None]:
     _, error = read_rat(db, rat_id)
 
@@ -80,8 +79,19 @@ def get_rat_happening_history(db: Session, rat_id: int) -> Tuple[List[models.Hap
 
 def get_all_happenings(db: Session) -> Tuple[List[models.Happening], str | None]:
     try:
-        stmt = select(models.Happening).order_by(models.Happening.written_at.desc())
-        happenings = db.scalars(stmt).all()
+        stmt = (
+            select(models.Happening, models.Rat.name)
+            .join(models.Rat, models.Happening.rat_id == models.Rat.id)
+            .order_by(models.Happening.written_at.desc())
+        )
+        results = db.execute(stmt).all()
+        happenings = [
+            {
+            **happening.__dict__,
+            "rat_name": rat_name
+            }
+            for happening, rat_name in results
+        ]
         return happenings, None
     except Exception as e:
         return [], str(e)

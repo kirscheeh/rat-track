@@ -108,7 +108,7 @@ def get_rats_by_sex(db: Session, sex: SexEnum, include_dead: bool = False) -> Tu
         return [], str(e)
 
 def get_age(db: Session, rat_id: int) -> Tuple[int | None, str | None]:
-    """ Returns age in months if rat is alive, otherwise return age at time of death in months."
+    """ Returns age in months if rat is alive, otherwise return age at time of death in months."""
     rat, error = read_rat(db, rat_id)
 
     if error:

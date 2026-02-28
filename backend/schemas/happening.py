@@ -17,3 +17,6 @@ class Happening(HappeningBase):
 
     class Config:
         from_attributes = True
+
+class HappeningWithRatName(Happening):
+    rat_name: str

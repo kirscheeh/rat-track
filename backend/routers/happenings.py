@@ -13,6 +13,15 @@ router = APIRouter(
     responses={404: {"description": "Not found"}},
 )
 
+@router.get("/all", response_model=List[schemas.HappeningWithRatName])
+def get_all_happenings(db: Session = Depends(get_db)):
+    happenings, error = cruds.get_all_happenings(db)
+
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+
+    return happenings
+
 @router.post("/rat/{rat_id}", response_model=schemas.Happening, status_code=201)
 def add_happening(rat_id: int, data: schemas.HappeningCreate, db: Session = Depends(get_db)):
     happening, error = cruds.create_happening(db, rat_id, data)
@@ -58,7 +67,7 @@ def get_happening_history(rat_id: int, db: Session = Depends(get_db)):
 
     return happenings
 
-@router.get("/rat/{rat_id}/latest", response_model=schemas.Happening)
+@router.get("/rat/{rat_id}/latest", response_model=List[schemas.Happening])
 def get_latest_happening(rat_id: int, db: Session = Depends(get_db)):
     happening, error = cruds.get_latest_happening(db, rat_id)
 
@@ -67,11 +76,4 @@ def get_latest_happening(rat_id: int, db: Session = Depends(get_db)):
 
     return happening
 
-@router.get("/all", response_model=List[schemas.Happening])
-def get_all_happenings(db: Session = Depends(get_db)):
-    happenings, error = cruds.get_all_happenings(db)
 
-    if error:
-        raise HTTPException(status_code=500, detail=error)
-
-    return happenings
