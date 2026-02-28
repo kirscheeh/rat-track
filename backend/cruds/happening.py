@@ -77,7 +77,7 @@ def get_rat_happening_history(db: Session, rat_id: int) -> Tuple[List[models.Hap
     except Exception as e:
         return [], str(e)
 
-def get_all_happenings(db: Session) -> Tuple[List[models.Happening], str | None]:
+def get_all_happenings(db: Session) -> Tuple[List[models.Happening] | None, str | None]:
     try:
         stmt = (
             select(models.Happening, models.Rat.name)
@@ -94,7 +94,7 @@ def get_all_happenings(db: Session) -> Tuple[List[models.Happening], str | None]
         ]
         return happenings, None
     except Exception as e:
-        return [], str(e)
+        return None, str(e)
 
 def get_latest_happening(db: Session, rat_id: int) -> Tuple[models.Happening | None, str | None]:
     happenings, error = get_rat_happening_history(db, rat_id)

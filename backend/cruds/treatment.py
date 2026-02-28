@@ -5,6 +5,7 @@ from typing import List, Tuple
 import models
 import schemas
 from cruds.rats import read_rat
+from datetime import datetime
 
 def create_treatment(db: Session, rat_id: int, treatment: schemas.TreatmentCreate) -> Tuple[models.Treatment | None, str | None]:
     _, error = read_rat(db, rat_id)
@@ -97,7 +98,7 @@ def get_active_treatments(db: Session, rat_id: int) -> Tuple[List[models.Treatme
     try:
         stmt = select(models.Treatment).where(
             models.Treatment.rat_id == rat_id,
-            models.Treatment.end_date.is_(None)
+            (models.Treatment.end_date.is_(None) | (models.Treatment.end_date > datetime.utcnow()))
         )
         treatments = db.scalars(stmt).all()
         return treatments, None

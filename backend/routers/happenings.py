@@ -67,7 +67,7 @@ def get_happening_history(rat_id: int, db: Session = Depends(get_db)):
 
     return happenings
 
-@router.get("/rat/{rat_id}/latest", response_model=List[schemas.Happening])
+@router.get("/rat/{rat_id}/latest", response_model=schemas.Happening | None)
 def get_latest_happening(rat_id: int, db: Session = Depends(get_db)):
     happening, error = cruds.get_latest_happening(db, rat_id)
 

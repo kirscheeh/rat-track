@@ -80,17 +80,14 @@ with cols[0]:
 
                 st.rerun()
 
-# 2. Notizen sortieren und anzeigen
 sorted_notes = sorted(st.session_state.notes, key=lambda x: datetime.strptime(x['written_at'], "%Y-%m-%d, %H:%M"), reverse=True)
 
 for i, entry in enumerate(sorted_notes):
     col_index = (i + 1) % 3
     with cols[col_index]:
-        # Hier nutzen wir border=True, das wir oben per CSS gelb gefärbt haben
         with st.container(border=True):
             st.markdown(f'<span class="pin-date">{entry["written_at"]}<br>{entry["rat_name"]}</span>', unsafe_allow_html=True)
             
-            # Text-Vorschau
             if len(entry["note"]) > 60:
                 st.write(entry["note"][:80] + "...")
                 with st.expander("More"):
