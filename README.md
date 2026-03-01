@@ -1,85 +1,85 @@
-# Rat-Track
+# Rat-Track 🐀
 
-To keep the overview of the costs, appointments, medications and general health of my mischief, this application arised.
+A self-hosted web application to keep track of costs, vet appointments, medications, weights, and the general health of your rat mischief.
 
-## Set Up
-- get docker and docker compose on your machine
-- check the compose.yaml and potentially adapt the ports, defintely add username and password
-- clone this reposiory obviously
-- ``docker compose up -d` and everything is running!
-- if you have not changed a thing, you can see the website at http://localhost:9104
+Built with **FastAPI** (backend), **Streamlit** (frontend), and **PostgreSQL** (database), all orchestrated via **Docker Compose**.
 
-# TODO
-- fix some of the API calls, not working reliably yet (made a mistake in update/create with the ids )
+## Features
 
+- **Mischief Management** — Add, update, and track your rats' profiles
+- **Weight Tracking** — Log weights and visualize trends over time
+- **Vet Appointments** — Schedule, update, and review appointment history
+- **Treatment Tracking** — Monitor active and past medications
+- **Cost Overview** — Keep tabs on total and per-rat vet expenses
+- **Happenings** — Jot down daily observations and notes
+- **Dashboard** — At-a-glance overview with reminders and upcoming events
 
-# Database Setup
+## Getting Started
 
-CREATE TABLE rats (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(50) NOT NULL,
-    birthday DATE NOT NULL,
-    sex VARCHAR(1) NOT NULL CHECK (sex IN ('m', 'f')),
-    deathday DATE,
-    color VARCHAR(100),
-    eye_color VARCHAR(20),
-    characteristics TEXT,
-    notes TEXT
-);
+### Prerequisites
 
+- [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/)
 
-CREATE INDEX idx_rats_birthday ON rats (birthday);
-CREATE INDEX idx_rats_sex ON rats (sex);
+### Installation
 
-CREATE UNIQUE INDEX unique_living_rat_name 
-ON rats (name) 
-WHERE deathday IS NULL;
+1. Clone this repository:
+   ```sh
+   git clone https://github.com/your-user/rat-checker.git
+   cd rat-checker # obviously enter
+   ```
 
-CREATE TABLE weights (
-    id SERIAL PRIMARY KEY,
-    rat_id INTEGER NOT NULL REFERENCES rats(id) ON DELETE CASCADE,
-    weight_g INTEGER NOT NULL CHECK (weight_g > 0),
-    weighed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    notes TEXT
-);
+2. Review [`compose.yaml`](compose.yaml) and update the database credentials:
+   ```yaml
+   environment:
+     POSTGRES_USER: your_username
+     POSTGRES_PASSWORD: your_secure_password
+   ```
+   Make sure the `DATABASE_URL` in the `api` service matches.
 
--- Composite index for efficient queries
-CREATE INDEX idx_rat_weighed_at ON weights (rat_id, weighed_at);
+3. *(Optional)* Adjust the exposed ports in `compose.yaml` if the defaults conflict with your setup.
 
--- Create enum type first
-CREATE TYPE status_enum AS ENUM ('scheduled', 'completed', 'cancelled', 'no_show');
+4. Start everything:
+   ```sh
+   docker compose up -d
+   ```
 
-CREATE TABLE vet_appts (
-    id SERIAL PRIMARY KEY,
-    rat_id INTEGER NOT NULL REFERENCES rats(id) ON DELETE CASCADE,
-    appt_date TIMESTAMP NOT NULL,
-    reason VARCHAR(255) NOT NULL,
-    vet_name VARCHAR(100),
-    vet_clinic VARCHAR(150),
-    diagnosis TEXT,
-    treatment_plan TEXT,
-    cost DECIMAL(10, 2),
-    notes TEXT,
-    status status_enum NOT NULL DEFAULT 'scheduled',
-    follow_up_needed BOOLEAN DEFAULT FALSE
-);
+5. Open the app in your browser: **<http://localhost:9104>**
 
--- Indexes for performance
-CREATE INDEX idx_rat_appt_date ON vet_appts (rat_id, appt_date);
-CREATE INDEX idx_appt_date_status ON vet_appts (appt_date, status);
+### Default Ports
 
-CREATE TABLE treatments (
-    id SERIAL PRIMARY KEY,
-    rat_id INTEGER NOT NULL REFERENCES rats(id) ON DELETE CASCADE,
-    medication_name VARCHAR(100) NOT NULL,
-    dosage VARCHAR(50) NOT NULL,
-    frequency VARCHAR(100) NOT NULL,
-    start_date DATE NOT NULL,
-    end_date DATE NOT NULL,
-    notes TEXT,
-    CONSTRAINT check_treatment_dates CHECK (end_date >= start_date)
-);
+| Service  | Port  | Description          |
+|----------|-------|----------------------|
+| Database | 9102  | PostgreSQL           |
+| API      | 9103  | FastAPI backend      |
+| Web UI   | 9104  | Streamlit frontend   |
 
--- Index for finding active treatments
-CREATE INDEX idx_rat_treatment_dates ON treatments (rat_id, start_date, end_date);
-CREATE INDEX idx_medication_name ON treatments (medication_name);
+## Rat Images
+
+- **Profile pictures:** Place a JPG in `images/rats/` named exactly like the rat in the database (e.g., `Remy.jpg`).
+- **Dashboard slideshow:** Drop any JPG/JPEG into `images/mischief/`.
+
+> **Tip:** For best results, crop images to a square aspect ratio.
+
+## API Documentation
+
+Once running, interactive API docs are available at:
+
+- Swagger UI: **<http://localhost:9103/docs>**
+- ReDoc: **<http://localhost:9103/redoc>**
+
+## Tech Stack
+
+| Layer    | Technology |
+|----------|------------|
+| Backend  | [FastAPI](https://fastapi.tiangolo.com/) + [SQLAlchemy](https://www.sqlalchemy.org/) |
+| Frontend | [Streamlit](https://streamlit.io/) + [Plotly](https://plotly.com/python/) |
+| Database | [PostgreSQL 16](https://www.postgresql.org/) |
+| Runtime  | [Docker Compose](https://docs.docker.com/compose/) |
+
+## License
+
+This project is for personal use. Feel free to fork and adapt it for your own mischief!
+
+## TODO
+- better usage of environment to keep credentials out of build
+
