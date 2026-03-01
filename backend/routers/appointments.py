@@ -13,6 +13,33 @@ router = APIRouter(
     responses={404: {"description": "Not found"}},
 )
 
+@router.get("/all", response_model=List[schemas.Appointment])
+def get_all_appointments(db: Session = Depends(get_db)):
+    rats, error = cruds.get_appointments(db)
+
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+
+    return rats
+
+@router.get("/total-costs")
+def get_total_costs(db: Session = Depends(get_db)):
+    costs, error = cruds.get_total_costs(db)
+
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+
+    return costs
+
+@router.get("/all", response_model=List[schemas.Appointment])
+def get_all_appointments(db: Session = Depends(get_db)):
+    appointments, error = cruds.get_appointments(db)
+
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+
+    return appointments
+
 @router.post("/rat/{rat_id}", response_model=schemas.Appointment, status_code=201)
 def add_appointment(rat_id: int, data: schemas.AppointmentCreate, db: Session = Depends(get_db)):
     appointment, error = cruds.create_appointment(db, rat_id, data)
@@ -94,20 +121,3 @@ def get_upcoming(rat_id: int, db: Session = Depends(get_db)):
 
     return appointments
 
-@router.get("/total-costs")
-def get_total_costs(db: Session = Depends(get_db)):
-    costs, error = cruds.get_total_costs(db)
-
-    if error:
-        raise HTTPException(status_code=500, detail=error)
-
-    return costs
-
-@router.get("/all", response_model=List[schemas.Appointment])
-def get_all_appointments(db: Session = Depends(get_db)):
-    appointments, error = cruds.get_appointments(db)
-
-    if error:
-        raise HTTPException(status_code=500, detail=error)
-
-    return appointments

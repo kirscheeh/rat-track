@@ -25,6 +25,12 @@ def create_treatment(db: Session, rat_id: int, treatment: schemas.TreatmentCreat
         db.rollback()
         return None, str(e)
 
+def get_treatments(db: Session) -> Tuple[List[models.Treatment], str | None]:
+    try:
+        return db.scalars(select(models.Treatment)).all(), None
+    except Exception as e:
+        return [], str(e)  
+
 def read_treatment(db: Session, treatment_id: int) -> Tuple[models.Treatment | None, str | None]:
     treatment = db.get(models.Treatment, treatment_id)
     if not treatment:

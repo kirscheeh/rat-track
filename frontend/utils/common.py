@@ -1,10 +1,12 @@
 import requests
-from datetime import datetime
+from datetime import datetime, date
+import glob
+
 import streamlit as st
+import random
 
 URL_BASE="http://localhost:9103"
 
-# rat section
 def get_rats(url_base: str, type:str) -> list[dict] | None:
     if not type in ['dead', 'alive', 'all']:
         return None
@@ -41,7 +43,7 @@ def get_latest_happening(url_base: str, rat_id: int) -> list[dict] | None:
 
     return response.json()
 
-def write_happening(happening:str) -> None:
+def write_happening(happening: dict) -> None:
     st.markdown("""
         <style>
             div[data-testid="stColumn"] > div > div[data-testid="stVerticalBlockBorderWrapper"] {
@@ -64,7 +66,7 @@ def write_happening(happening:str) -> None:
         """, unsafe_allow_html=True)  
     
     with st.container(border=True):
-        data = datetime.strptime(happening['written_at'], '%Y-%m-%dT%H:%M:%S').strftime('%Y-%m-%d, %H:%M')
+        data = datetime.fromisoformat(happening['written_at']).strftime('%Y-%m-%d, %H:%M')
         st.markdown(f'<span class="pin-date">{data}</span>', unsafe_allow_html=True)
         st.write(happening["note"]) 
 
@@ -100,10 +102,8 @@ def rat_profile(rat: dict):
     if 'add_rat_counter' not in st.session_state:
         st.session_state.add_rat_counter = 0
 
-    st.subheader(f"📋 {rat.get('name')}")
-    st.write(f"Adopted at {rat.get('adopted_at')} from {rat.get('adopted_from')}")
-
-    data, image = st.columns([1, 1])  
+    
+    data, image = st.columns([2 , 1])  
     
     with image:
         image_url = f"images/rats/{rat.get('name')}.jpg"
@@ -121,6 +121,9 @@ def rat_profile(rat: dict):
 
         
     with data:
+        st.subheader(f"📋 {rat.get('name')}")
+        st.write(f"Adopted at {rat.get('adopted_at')} from {rat.get('adopted_from')}")
+
         st.write(f"**Birthday:** {rat.get('birthday', 'N/A')}")
         st.write(f"**Colors:** {rat.get('color', 'N/A')}")
         if rat.get('deathday', None):
@@ -150,23 +153,16 @@ def rat_profile(rat: dict):
 
 def get_happening_overview(url_base: str) -> list[dict[str,str]]:
     response = requests.get(f"{url_base}/happenings/all")
-    
     response.raise_for_status()
-        
 
     data = []
-
-    # transformation for nicer presentation
     for note in response.json():
-        note['written_at'] = datetime.strptime(note['written_at'], "%Y-%m-%dT%H:%M:%S").strftime("%Y-%m-%d, %H:%M")
-        
+        note['written_at'] = datetime.fromisoformat(note['written_at']).strftime("%Y-%m-%d, %H:%M")
         del note['id']
         del note['rat_id']
-        
         data.append(note)
-    
     return data
-    
+
 def get_rat_names(url_base: str) -> list[dict[str, int]]:
     response = requests.get(f"{url_base}/rats/alive")
 
@@ -194,3 +190,170 @@ def add_new_happening(url_base: str, rat_id: int, data: dict):
     response = requests.post(f"{url_base}/happenings/rat/{rat_id}", json=update)
 
     response.raise_for_status()
+
+def get_weight_history(url_base: str, rat_id: int) -> list[dict] | None:
+    response = requests.get(f"{url_base}/weights/rat/{rat_id}/history")
+    response.raise_for_status()
+    return response.json()
+
+def get_treatment_history(url_base:str, rat_id: int):
+    response = requests.get(f"{url_base}/treatments/rat/{rat_id}/history")
+    response.raise_for_status()
+    return response.json()
+
+def get_appointment_history(url_base:str, rat_id: int):
+    response = requests.get(f"{url_base}/appointments/rat/{rat_id}/history")
+    response.raise_for_status()
+    return response.json()
+
+
+def get_rats_needing_weighing(rats: list[dict], threshold_days: int = 7) -> list[tuple]:
+    today = date.today()
+    to_weigh = []
+
+    for rat in rats:
+        if rat['deathday']:
+            continue
+  
+        try:
+            weights = get_weight_history(URL_BASE, rat["id"])
+            if weights:
+                last_date = max(
+                    datetime.strptime(w["weighed_at"], "%Y-%m-%d").date()
+                    for w in weights
+                )
+                days_since = (today - last_date).days
+                if days_since >= threshold_days:
+                    to_weigh.append((rat["name"], f"{days_since} days ago"))
+            else:
+                to_weigh.append((rat["name"], "Never"))
+        except Exception as e:
+            st.write(e)
+            to_weigh.append((rat["name"], "Error fetching"))
+
+    return to_weigh
+
+def get_all_appointments() -> list[dict]:
+    response = requests.get(f"{URL_BASE}/appointments/all")
+    response.raise_for_status()
+    return response.json()
+
+
+def get_upcoming_appointments() -> list[dict]:
+    appointments = get_all_appointments()
+    today = date.today()
+    upcoming = []
+    for a in appointments:
+        try:
+            appt_date = datetime.fromisoformat(a["appt_date"]).date()
+            if appt_date >= today:
+                upcoming.append(a)
+        except Exception as e:
+            st.write(e)
+    upcoming.sort(key=lambda a: datetime.fromisoformat(a["appt_date"]))
+    return upcoming
+
+
+def get_all_treatments() -> list[dict]:
+    response = requests.get(f"{URL_BASE}/treatments/all")
+    response.raise_for_status()
+    return response.json()
+
+
+def get_active_treatments() -> list[dict]:
+    treatments = get_all_treatments()
+    today = date.today()
+    return [
+        t for t in treatments
+        if t.get("end_date") is None
+        or datetime.strptime(t["end_date"], "%Y-%m-%d").date() >= today
+    ]
+
+def get_latest_weight(url_base: str, rat_id: int):
+    response = requests.get(f"{url_base}/weights/rat/{rat_id}/latest")
+    response.raise_for_status()
+    return response.json()
+
+@st.fragment(run_every=10)
+def make_diashow():
+    images = glob.glob("images/*/*jp*g")
+    if images:
+        img = random.choice(images)
+        st.image(img, use_container_width=True)
+        return
+
+def get_rat_name_by_id(rat_id: int) -> str:
+    response = requests.get(f"{URL_BASE}/rats/{rat_id}")
+    response.raise_for_status()
+
+    return response.json().get('name')
+
+def get_total_costs() -> float:
+    response = requests.get(f"{URL_BASE}/appointments/total-costs")
+    response.raise_for_status()
+    return response.json()
+
+def get_yearly_cost(year: int = date.today().year) -> float:
+    response = requests.get(f"{URL_BASE}/appointments/all")
+    response.raise_for_status()
+
+    costs = 0
+    for appt in response.json():
+        if datetime.fromisoformat(appt['appt_date']).year == int(year):
+            costs += float(appt.get('cost', 0))
+    return costs
+
+@st.cache_data(ttl=10)
+def load_living_rats():
+    try:
+        resp = requests.get(f"{URL_BASE}/rats/alive")
+        resp.raise_for_status()
+        rats = resp.json()
+        return rats
+    except Exception as e:
+        st.error(f"Error: {e}")
+        return []
+    
+
+def add_rat(url_base: str, data: dict):
+    response = requests.post(f"{url_base}/rats/", json=data)
+    response.raise_for_status()
+
+    return response.json()
+
+def update_rat(url_base: str, rat_id: int, data: dict):
+    response = requests.patch(f"{url_base}/rats/{rat_id}", json=data)
+    response.raise_for_status()
+
+    return response.json()
+
+def add_weight(url_base: str, rat_id: int, data: dict):
+    response = requests.post(f"{url_base}/weights/rat/{rat_id}", json=data)
+    response.raise_for_status()
+
+    return response.json()
+
+
+def add_appointment(url_base: str, rat_id: int, data:dict):
+    response = requests.post(f"{url_base}/appointments/rat/{rat_id}", json=data)
+    response.raise_for_status()
+
+    return response.json()
+
+def add_treatment(url_base: str, rat_id: int, data:dict):
+    response = requests.post(f"{url_base}/treatments/rat/{rat_id}", json=data)
+    response.raise_for_status()
+
+    return response.json()
+
+def update_treatment(url_base: str, treatment_id: int, data:dict):
+    response = requests.patch(f"{url_base}/treatments/{treatment_id}", json=data)
+    response.raise_for_status()
+
+    return response.json()
+
+def get_active_treatments_of_rat(url_base:str, rat_id: int):
+    response = requests.get(f"{url_base}/treatments/rat/{rat_id}/active")
+    response.raise_for_status()
+
+    return response.json()

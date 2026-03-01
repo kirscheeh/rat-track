@@ -13,6 +13,14 @@ router = APIRouter(
     responses={404: {"description": "Not found"}},
 )
 
+@router.get("/all", response_model=List[schemas.Treatment])
+def get_all_treatments(db: Session = Depends(get_db)):
+    rats, error = cruds.get_treatments(db)
+
+    if error:
+        raise HTTPException(status_code=500, detail=error)
+
+    return rats
 @router.post("/rat/{rat_id}", response_model=schemas.Treatment, status_code=201)
 def add_treatment(rat_id: int, data: schemas.TreatmentCreate, db: Session = Depends(get_db)):
     treatment, error = cruds.create_treatment(db, rat_id, data)

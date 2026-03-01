@@ -28,7 +28,7 @@ class TreatmentCreate(TreatmentBase):
 
 class TreatmentUpdate(BaseModel):
     
-    dosage: str | None = Field(None, min_length=1, max_length=200)
-    frequency: str | None = Field(None, min_length=1, max_length=200)
+    #dosage: str | None = Field(None, min_length=1, max_length=200)
+    #frequency: str | None = Field(None, min_length=1, max_length=200)
     end_date: date | None = Field(None)
     notes: str | None = Field(None)

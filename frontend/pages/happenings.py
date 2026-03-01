@@ -73,6 +73,8 @@ with cols[0]:
                 
                 try:
                     add_new_happening(URL_BASE, st.session_state.rats[rat_name], new_data)
+                    st.rerun()
+
                 except requests.exceptions.ConnectionError:
                     st.error("Cannot reach backend!")
                 except requests.exceptions.HTTPError as e:

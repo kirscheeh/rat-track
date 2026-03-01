@@ -23,7 +23,6 @@ def add_rat(data: schemas.RatCreate, db: Session = Depends(get_db)):
     
     return rat
 
-# spezialisierte Endpunkte VOR /{rat_id}
 @router.get("/all", response_model=List[schemas.Rat])
 def get_all_rats(db: Session = Depends(get_db)):
     rats, error = cruds.get_rats(db)

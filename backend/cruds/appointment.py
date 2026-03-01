@@ -28,6 +28,12 @@ def create_appointment(db: Session, rat_id: int, appointment: schemas.Appointmen
         db.rollback()
         return None, str(e)
 
+def get_appointments(db: Session) -> Tuple[List[models.Appointment], str | None]:
+    try:
+        return db.scalars(select(models.Appointment)).all(), None
+    except Exception as e:
+        return [], str(e)  
+
 def read_appointment(db: Session, appointment_id: int) -> Tuple[models.Appointment | None, str | None]:
     appointment = db.get(models.Appointment, appointment_id)
     if not appointment:

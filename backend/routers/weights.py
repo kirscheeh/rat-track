@@ -58,7 +58,7 @@ def get_weight_history(rat_id: int, db: Session = Depends(get_db)):
 
     return weights
 
-@router.get("/rat/{rat_id}/latest", response_model=schemas.Weight)
+@router.get("/rat/{rat_id}/latest", response_model=schemas.Weight | None)
 def get_latest_weight(rat_id: int, db: Session = Depends(get_db)):
     weight, error = cruds.get_latest_weight(db, rat_id)
 
