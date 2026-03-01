@@ -7,6 +7,7 @@ from decimal import Decimal
 import models
 import schemas
 from cruds.rats import read_rat
+from common import ApptStatus
 
 
 
@@ -150,7 +151,8 @@ def get_upcoming_appointments(db: Session, rat_id: int) -> Tuple[List[models.App
             select(models.Appointment)
             .where(
             models.Appointment.rat_id == rat_id,
-            models.Appointment.appt_date > now
+            models.Appointment.appt_date > now,
+            models.Appointment.status == ApptStatus.SCHEDULED
             )
             .order_by(models.Appointment.appt_date.asc())
         )

@@ -58,7 +58,7 @@ with col5:
         year_costs = get_yearly_cost(year:=date.today().year)
         st.metric("💸 Total Vet Costs:", f"{costs_total:.2f} €", delta_color="off", delta=f"{year}: {year_costs:.2f} €")
     except Exception:
-        st.metric("💸 Upcoming Appointments", "–")
+        st.metric("💸 Upcoming Costs", "–")
         upcoming = []
 
 st.divider()

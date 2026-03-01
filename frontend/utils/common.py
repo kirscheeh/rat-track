@@ -246,7 +246,7 @@ def get_upcoming_appointments() -> list[dict]:
     for a in appointments:
         try:
             appt_date = datetime.fromisoformat(a["appt_date"]).date()
-            if appt_date >= today:
+            if appt_date >= today and a['status'] == "scheduled":
                 upcoming.append(a)
         except Exception as e:
             st.write(e)
@@ -300,7 +300,7 @@ def get_yearly_cost(year: int = date.today().year) -> float:
     costs = 0
     for appt in response.json():
         if datetime.fromisoformat(appt['appt_date']).year == int(year):
-            costs += float(appt.get('cost', 0))
+            costs += 0 if not appt['cost'] else float(appt.get('cost', 0))
     return costs
 
 @st.cache_data(ttl=10)
@@ -354,6 +354,12 @@ def update_treatment(url_base: str, treatment_id: int, data:dict):
 
 def get_active_treatments_of_rat(url_base:str, rat_id: int):
     response = requests.get(f"{url_base}/treatments/rat/{rat_id}/active")
+    response.raise_for_status()
+
+    return response.json()
+
+def update_appointment(url_base: str, appointment_id: int, data:dict):
+    response = requests.patch(f"{url_base}/appointments/{appointment_id}", json=data)
     response.raise_for_status()
 
     return response.json()

@@ -2,7 +2,7 @@ import streamlit as st
 import requests
 from datetime import date, datetime
 
-from utils.common import load_living_rats, URL_BASE, add_weight, add_appointment, add_treatment, get_active_treatments_of_rat, update_treatment, get_appointment_history
+from utils.common import load_living_rats, URL_BASE, add_weight, add_appointment, add_treatment, get_active_treatments_of_rat, update_treatment, get_appointment_history, update_appointment
 
 st.set_page_config(page_title="Organization", page_icon="📋", layout="wide")
 st.title("📋 Rat Organization")
@@ -155,7 +155,6 @@ elif menu == "Appointments":
                 st.info("Select a rat to update appointments.")
                 st.stop()
 
-            # Fetch appointments for selected rat
             try:
                 appointments = get_appointment_history(URL_BASE, rat_options[ua_rat]['id'])
             except Exception as e:
@@ -182,7 +181,6 @@ elif menu == "Appointments":
 
             appt = appt_map[ua_appt_key]
 
-            # Determine if appointment is in the future or completed
             try:
                 appt_dt = datetime.strptime(appt["appt_date"], "%Y-%m-%d %H:%M:%S")
             except ValueError:
@@ -193,7 +191,6 @@ elif menu == "Appointments":
             is_cancelled = appt.get("status") == "cancelled"
 
             if is_cancelled:
-                # ── Cancelled appointment: only notes can be updated ──
                 st.caption("🚫 This appointment was cancelled – you can only update the notes.")
 
                 with st.form("update_appt_cancelled_form"):
@@ -212,16 +209,14 @@ elif menu == "Appointments":
                         update_data["notes"] = ua_notes.strip()
 
                     try:
-                        resp = requests.patch(f"{URL_BASE}/appointments/{appt['id']}", json=update_data)
-                        if resp.status_code == 200:
-                            st.success("Notes updated. ✅")
-                        else:
-                            st.error(f"Error {resp.status_code}: {resp.text}")
+                        update_appointment(URL_BASE, appt['id'], update_data)
+
+                        st.success("Notes updated. ✅")
+
                     except Exception as e:
                         st.error(f"Update failed: {e}")
 
             elif is_completed:
-                # ── Completed appointment: update vet_name, diagnosis, treatment_plan, follow_up, notes ──
                 st.caption("✅ This appointment is completed – you can add clinical details.")
 
                 with st.form("update_appt_completed_form"):
@@ -274,17 +269,25 @@ elif menu == "Appointments":
                         update_data["notes"] = ua_notes.strip()
 
                     try:
-                        resp = requests.patch(f"{URL_BASE}/appointments/{appt['id']}", json=update_data)
-                        if resp.status_code == 200:
-                            st.success("Appointment details updated. ✅")
-                        else:
-                            st.error(f"Error {resp.status_code}: {resp.text}")
+                        update_appointment(URL_BASE, appt['id'], update_data)
+
+                        st.success("Appointment details updated. ✅")
                     except Exception as e:
                         st.error(f"Update failed: {e}")
 
             elif is_future:
-                # ── Future appointment: update date, time, status, notes ──
                 st.caption("📅 This appointment is upcoming – you can reschedule, cancel, or mark as completed.")
+
+                # Status selector OUTSIDE the form – reacts immediately
+                status_options = ["scheduled", "completed", "cancelled"]
+                current_status = appt.get("status", "scheduled")
+                status_idx = status_options.index(current_status) if current_status in status_options else 0
+                ua_status = st.selectbox(
+                    "Status",
+                    options=status_options,
+                    index=status_idx,
+                    key="ua_future_status",
+                )
 
                 with st.form("update_appt_future_form"):
                     c1, c2 = st.columns(2)
@@ -302,16 +305,6 @@ elif menu == "Appointments":
                             key="ua_future_time",
                         )
 
-                    status_options = ["scheduled", "completed", "cancelled"]
-                    current_status = appt.get("status", "scheduled")
-                    status_idx = status_options.index(current_status) if current_status in status_options else 0
-                    ua_status = st.selectbox(
-                        "Status",
-                        options=status_options,
-                        index=status_idx,
-                        key="ua_future_status",
-                    )
-
                     ua_notes = st.text_area(
                         "Notes",
                         value=appt.get("notes", "") or "",
@@ -319,36 +312,46 @@ elif menu == "Appointments":
                         key="ua_future_notes",
                     )
 
-                    # Clinical fields for when marking as completed
-                    st.divider()
-                    st.caption("📋 Fill in if marking as completed:")
+                    # Clinical fields only appear when "completed" is selected
+                    if ua_status == "completed":
+                        st.divider()
+                        st.caption("📋 Clinical details:")
 
-                    ua_vet_name = st.text_input(
-                        "Vet name",
-                        value=appt.get("vet_name", "") or "",
-                        placeholder="e.g. Dr. Schmidt",
-                        key="ua_future_vet_name",
-                    )
+                        ua_vet_name = st.text_input(
+                            "Vet name *",
+                            value=appt.get("vet_name", "") or "",
+                            placeholder="e.g. Dr. Schmidt",
+                            key="ua_future_vet_name",
+                        )
 
-                    ua_diagnosis = st.text_area(
-                        "Diagnosis",
-                        value=appt.get("diagnosis", "") or "",
-                        placeholder="e.g. upper respiratory infection …",
-                        key="ua_future_diagnosis",
-                    )
+                        ua_costs = st.number_input(
+                            "Costs (€) *",
+                            value=appt.get("cost", 0.0) or 0.0,
+                            min_value=0.0,
+                            step=0.5,
+                            format="%.2f",
+                            key="ua_future_costs",
+                        )
 
-                    ua_treatment_plan = st.text_area(
-                        "Treatment plan",
-                        value=appt.get("treatment_plan", "") or "",
-                        placeholder="e.g. Baytril 0.2ml 2x daily for 14 days …",
-                        key="ua_future_treatment_plan",
-                    )
+                        ua_diagnosis = st.text_area(
+                            "Diagnosis",
+                            value=appt.get("diagnosis", "") or "",
+                            placeholder="e.g. upper respiratory infection …",
+                            key="ua_future_diagnosis",
+                        )
 
-                    ua_follow_up = st.checkbox(
-                        "Follow-up needed?",
-                        value=appt.get("follow_up_needed", False) or False,
-                        key="ua_future_follow_up",
-                    )
+                        ua_treatment_plan = st.text_area(
+                            "Treatment plan",
+                            value=appt.get("treatment_plan", "") or "",
+                            placeholder="e.g. Baytril 0.2ml 2x daily for 14 days …",
+                            key="ua_future_treatment_plan",
+                        )
+
+                        ua_follow_up = st.checkbox(
+                            "Follow-up needed?",
+                            value=appt.get("follow_up_needed", False) or False,
+                            key="ua_future_follow_up",
+                        )
 
                     ua_submitted = st.form_submit_button("💾 Update appointment", use_container_width=True)
 
@@ -360,10 +363,16 @@ elif menu == "Appointments":
                     }
                     if ua_notes.strip():
                         update_data["notes"] = ua_notes.strip()
-                    # Include clinical fields if marking as completed
+
                     if ua_status == "completed":
-                        if ua_vet_name.strip():
-                            update_data["vet_name"] = ua_vet_name.strip()
+                        if not ua_vet_name.strip() or not ua_costs:
+                            if not ua_vet_name.strip():
+                                st.warning("Please add vet's name!")
+                            if not ua_costs:
+                                st.warning("Please add costs!")
+                            st.stop()
+                        update_data["vet_name"] = ua_vet_name.strip()
+                        update_data["cost"] = ua_costs
                         if ua_diagnosis.strip():
                             update_data["diagnosis"] = ua_diagnosis.strip()
                         if ua_treatment_plan.strip():
@@ -371,66 +380,72 @@ elif menu == "Appointments":
                         update_data["follow_up_needed"] = ua_follow_up
 
                     try:
-                        resp = requests.patch(f"{URL_BASE}/appointments/{appt['id']}", json=update_data)
-                        if resp.status_code == 200:
-                            st.success("Appointment updated. ✅")
-                        else:
-                            st.error(f"Error {resp.status_code}: {resp.text}")
+                        update_appointment(URL_BASE, appt['id'], update_data)
+                        st.success("Appointment updated. ✅")
                     except Exception as e:
                         st.error(f"Update failed: {e}")
 
             else:
-                # ── Past but not completed/cancelled – likely needs status update ──
+                # ── Past but not completed/cancelled ──
                 st.caption(f"⚠️ This appointment is in the past but has status **{appt.get('status', 'unknown')}** – you can mark it as completed or update it.")
 
-                with st.form("update_appt_other_form"):
-                    status_options = ["scheduled", "completed", "cancelled"]
-                    current_status = appt.get("status", "scheduled")
-                    status_idx = status_options.index(current_status) if current_status in status_options else 0
-                    ua_status = st.selectbox(
-                        "Status",
-                        options=status_options,
-                        index=status_idx,
-                        key="ua_other_status",
-                        help="Set to 'completed' if the appointment took place.",
-                    )
+                status_options = ["scheduled", "completed", "cancelled"]
+                current_status = appt.get("status", "scheduled")
+                status_idx = status_options.index(current_status) if current_status in status_options else 0
+                ua_status = st.selectbox(
+                    "Status",
+                    options=status_options,
+                    index=status_idx,
+                    key="ua_other_status",
+                    help="Set to 'completed' if the appointment took place.",
+                )
 
+                with st.form("update_appt_other_form"):
                     ua_notes = st.text_area(
                         "Notes",
                         value=appt.get("notes", "") or "",
                         key="ua_other_notes",
                     )
 
-                    # If user is about to mark as completed, show extra fields
-                    st.divider()
-                    st.caption("📋 Fill in if marking as completed:")
+                    if ua_status == "completed":
+                        st.divider()
+                        st.caption("📋 Clinical details:")
 
-                    ua_vet_name = st.text_input(
-                        "Vet name",
-                        value=appt.get("vet_name", "") or "",
-                        placeholder="e.g. Dr. Schmidt",
-                        key="ua_other_vet_name",
-                    )
+                        ua_vet_name = st.text_input(
+                            "Vet name *",
+                            value=appt.get("vet_name", "") or "",
+                            placeholder="e.g. Dr. Schmidt",
+                            key="ua_other_vet_name",
+                        )
 
-                    ua_diagnosis = st.text_area(
-                        "Diagnosis",
-                        value=appt.get("diagnosis", "") or "",
-                        placeholder="e.g. upper respiratory infection …",
-                        key="ua_other_diagnosis",
-                    )
+                        ua_costs = st.number_input(
+                            "Costs (€) *",
+                            value=appt.get("cost", 0.0) or 0.0,
+                            min_value=0.0,
+                            step=0.5,
+                            format="%.2f",
+                            key="ua_other_costs",
+                        )
 
-                    ua_treatment_plan = st.text_area(
-                        "Treatment plan",
-                        value=appt.get("treatment_plan", "") or "",
-                        placeholder="e.g. Baytril 0.2ml 2x daily for 14 days …",
-                        key="ua_other_treatment_plan",
-                    )
+                        ua_diagnosis = st.text_area(
+                            "Diagnosis",
+                            value=appt.get("diagnosis", "") or "",
+                            placeholder="e.g. upper respiratory infection …",
+                            key="ua_other_diagnosis",
+                        )
 
-                    ua_follow_up = st.checkbox(
-                        "Follow-up needed?",
-                        value=appt.get("follow_up_needed", False) or False,
-                        key="ua_other_follow_up",
-                    )
+                        ua_treatment_plan = st.text_area(
+                            "Treatment plan",
+                            value=appt.get("treatment_plan", "") or "",
+                            placeholder="e.g. Baytril 0.2ml 2x daily for 14 days …",
+                            key="ua_other_treatment_plan",
+                        )
+
+                        ua_follow_up = st.checkbox(
+                            "Follow-up needed?",
+                            value=appt.get("follow_up_needed", False) or False,
+                            key="ua_other_follow_up",
+                        )
 
                     ua_submitted = st.form_submit_button("💾 Update appointment", use_container_width=True)
 
@@ -438,10 +453,16 @@ elif menu == "Appointments":
                     update_data = {"status": ua_status}
                     if ua_notes.strip():
                         update_data["notes"] = ua_notes.strip()
-                    # Include clinical fields if marking as completed
+
                     if ua_status == "completed":
-                        if ua_vet_name.strip():
-                            update_data["vet_name"] = ua_vet_name.strip()
+                        if not ua_vet_name.strip() or not ua_costs:
+                            if not ua_vet_name.strip():
+                                st.warning("Please add vet's name!")
+                            if not ua_costs:
+                                st.warning("Please add costs!")
+                            st.stop()
+                        update_data["vet_name"] = ua_vet_name.strip()
+                        update_data["cost"] = ua_costs
                         if ua_diagnosis.strip():
                             update_data["diagnosis"] = ua_diagnosis.strip()
                         if ua_treatment_plan.strip():
@@ -449,11 +470,8 @@ elif menu == "Appointments":
                         update_data["follow_up_needed"] = ua_follow_up
 
                     try:
-                        resp = requests.patch(f"{URL_BASE}/appointments/{appt['id']}", json=update_data)
-                        if resp.status_code == 200:
-                            st.success("Appointment updated. ✅")
-                        else:
-                            st.error(f"Error {resp.status_code}: {resp.text}")
+                        update_appointment(URL_BASE, appt['id'], update_data)
+                        st.success("Appointment updated. ✅")
                     except Exception as e:
                         st.error(f"Update failed: {e}")
 
