@@ -27,7 +27,8 @@ services:
       - 9104:8501
     volumes:
       - ./frontend:/code
+      - ./images:/images
     depends_on:
       - db
-      - api
+      - api      
     restart: always

@@ -4,8 +4,6 @@ from datetime import date, datetime
 
 from utils.common import load_living_rats, URL_BASE, add_rat, update_rat
 
-API_URL = "http://localhost:8000/api/rats"
-
 st.set_page_config(page_title="Mischief Manager", page_icon="🐀", layout="wide")
 st.title("🐀 Rat Mischief Manager")
 

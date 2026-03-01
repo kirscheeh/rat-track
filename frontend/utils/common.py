@@ -1,11 +1,12 @@
 import requests
 from datetime import datetime, date
 import glob
+import os
 
 import streamlit as st
 import random
 
-URL_BASE="http://localhost:9103"
+URL_BASE = os.getenv("URL_BASE", "http://api:180")
 
 def get_rats(url_base: str, type:str) -> list[dict] | None:
     if not type in ['dead', 'alive', 'all']:
@@ -106,7 +107,7 @@ def rat_profile(rat: dict):
     data, image = st.columns([2 , 1])  
     
     with image:
-        image_url = f"images/rats/{rat.get('name')}.jpg"
+        image_url = f"/images/rats/{rat.get('name')}.jpg"
         try:
             st.image(image_url, width=300)
         except Exception as e:
@@ -276,7 +277,7 @@ def get_latest_weight(url_base: str, rat_id: int):
 
 @st.fragment(run_every=10)
 def make_diashow():
-    images = glob.glob("images/*/*jp*g")
+    images = glob.glob("/images/*/*jp*g")
     if images:
         img = random.choice(images)
         st.image(img, use_container_width=True)

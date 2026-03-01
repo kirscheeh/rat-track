@@ -1,8 +1,6 @@
 import streamlit as st 
 
-from utils.common import get_rats, rat_profile
-
-URL_BASE="http://localhost:9103"
+from utils.common import get_rats, rat_profile, URL_BASE
 
 opt = ["🏠 Active Members of the Chaos", "🌈 Rainbow Bridge Embassadors"]
 st.title("Mischief")

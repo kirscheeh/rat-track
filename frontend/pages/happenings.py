@@ -2,9 +2,7 @@ import streamlit as st
 from datetime import datetime
 import requests
 
-from utils.common import get_happening_overview, get_rat_names, add_new_happening
-
-URL_BASE="http://localhost:9103"
+from utils.common import get_happening_overview, get_rat_names, add_new_happening, URL_BASE
 
 st.markdown("""
         <style>
