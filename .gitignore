@@ -5,3 +5,4 @@ images/
 archive_backend/
 archive/
 *test*
+.env

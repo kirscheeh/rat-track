@@ -83,3 +83,8 @@ This project is for personal use. Feel free to fork and adapt it for your own mi
 ## TODO
 - better usage of environment to keep credentials out of build
 
+## Changelog
+### v1.0.0 - 2026-03-02
+- initial release
+- management of mischief, weigt, appointments and treatments
+- dashboard as landing page with overview
