@@ -59,7 +59,6 @@ with cols[0]:
             placeholder="Select rat(s)"
         )
         new_text = st.text_area("Content", key=f"happenings_overview", height=70, label_visibility="collapsed", placeholder="Text here...")
-        st.write(selected_rats)
         if st.button("Add", use_container_width=True, key=f"happenings_overview_button"):
             if new_text:
                 for rat_name in selected_rats:

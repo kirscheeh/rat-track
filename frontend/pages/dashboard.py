@@ -172,7 +172,20 @@ try:
 except Exception:
     happenings = []
 
-if happenings:
+grouped_happenings = {}
+for h in happenings:
+    key = (h.get("written_at", ""), h.get("note", ""))
+    if key not in grouped_happenings:
+        grouped_happenings[key] = {
+            "written_at": h.get("written_at", ""),
+            "note": h.get("note", ""),
+            "rat_names": []
+        }
+    grouped_happenings[key]["rat_names"].append(h.get("rat_name", "Unknown"))
+
+grouped_happenings_list = list(grouped_happenings.values())
+
+if grouped_happenings_list:
     st.markdown("""
         <style>
             .happenings-scroll {
@@ -211,12 +224,13 @@ if happenings:
     """, unsafe_allow_html=True)
 
     cards_html = '<div class="happenings-scroll">'
-    for h in happenings[:15]:
+    for h in grouped_happenings_list[:15]:
+        rat_label = " & ".join(h["rat_names"])
         cards_html += (
             f'<div class="happening-card">'
-            f'<div class="date">{h.get("written_at", "")}</div>'
-            f'<div class="rat">🐀 {h.get("rat_name", "Unknown")}</div>'
-            f'<div class="note">{h.get("note", "")}</div>'
+            f'<div class="date">{h["written_at"]}</div>'
+            f'<div class="rat">🐀 {rat_label}</div>'
+            f'<div class="note">{h["note"]}</div>'
             f'</div>'
         )
     cards_html += '</div>'
