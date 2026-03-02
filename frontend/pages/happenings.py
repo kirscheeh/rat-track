@@ -51,42 +51,57 @@ cols = st.columns(3)
 with cols[0]:
     with st.container(border=True):
         st.markdown('<span class="pin-date">New Happening</span>', unsafe_allow_html=True)
-        rat_name = st.selectbox(
-            "Rat Name",
-            options=st.session_state.rats.keys(),
-            key="happenings_rat_name",
+        selected_rats = st.multiselect(
+            "Rat Name(s)",
+            options=list(st.session_state.rats.keys()),
+            key="happenings_rat_names",
             label_visibility="collapsed",
-            placeholder="Rat's name"
+            placeholder="Select rat(s)"
         )
         new_text = st.text_area("Content", key=f"happenings_overview", height=70, label_visibility="collapsed", placeholder="Text here...")
-
+        st.write(selected_rats)
         if st.button("Add", use_container_width=True, key=f"happenings_overview_button"):
             if new_text:
-                new_data = {
-                    "written_at": datetime.now().strftime("%Y-%m-%d, %H:%M"),
-                    "note": new_text,
-                    "rat_name": rat_name
-                }
-                st.session_state.notes.append(new_data)
-                
-                try:
-                    add_new_happening(URL_BASE, st.session_state.rats[rat_name], new_data)
-                    st.rerun()
-
-                except requests.exceptions.ConnectionError:
-                    st.error("Cannot reach backend!")
-                except requests.exceptions.HTTPError as e:
-                    st.error(f"Error: {e}") 
+                for rat_name in selected_rats:
+                    new_data = {
+                        "written_at": datetime.now().strftime("%Y-%m-%d, %H:%M"),
+                        "note": new_text,
+                        "rat_name": rat_name
+                    }
+                    st.session_state.notes.append(new_data)
+                    
+                    try:
+                        add_new_happening(URL_BASE, st.session_state.rats[rat_name], new_data)
+                    
+                    except requests.exceptions.ConnectionError:
+                        st.error("Cannot reach backend!")
+                    except requests.exceptions.HTTPError as e:
+                        st.error(f"Error: {e}") 
 
                 st.rerun()
 
 sorted_notes = sorted(st.session_state.notes, key=lambda x: datetime.strptime(x['written_at'], "%Y-%m-%d, %H:%M"), reverse=True)
 
-for i, entry in enumerate(sorted_notes):
+# Happenings gruppieren: gleicher Zeitpunkt + gleicher Text = eine Karte
+grouped_notes = {}
+for entry in sorted_notes:
+    key = (entry["written_at"], entry["note"])
+    if key not in grouped_notes:
+        grouped_notes[key] = {
+            "written_at": entry["written_at"],
+            "note": entry["note"],
+            "rat_names": []
+        }
+    grouped_notes[key]["rat_names"].append(entry["rat_name"])
+
+grouped_list = list(grouped_notes.values())
+
+for i, entry in enumerate(grouped_list):
     col_index = (i + 1) % 3
+    rat_label = " & ".join(entry["rat_names"])
     with cols[col_index]:
         with st.container(border=True):
-            st.markdown(f'<span class="pin-date">{entry["written_at"]}<br>{entry["rat_name"]}</span>', unsafe_allow_html=True)
+            st.markdown(f'<span class="pin-date">{entry["written_at"]}<br>{rat_label}</span>', unsafe_allow_html=True)
             
             if len(entry["note"]) > 60:
                 st.write(entry["note"][:80] + "...")
