@@ -82,6 +82,8 @@ This project is for personal use. Feel free to fork and adapt it for your own mi
 
 ## TODO
 - better usage of environment to keep credentials out of build
+- health-weights: second tab with list of weights, enable filtering by rat
+- rat profile happening: add names of other rat(s) if group outing
 
 ## Changelog
 ### v1.0.0 - 2026-03-02

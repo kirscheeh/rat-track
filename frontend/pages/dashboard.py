@@ -2,11 +2,12 @@ import streamlit as st
 import requests
 import pandas as pd
 from datetime import datetime, date
+from PIL import Image
+from pathlib import Path
 
 from utils.common import (
     URL_BASE,
     get_rats,
-    get_weight_history,
     get_happening_overview,
     get_rats_needing_weighing,
     get_active_treatments,
@@ -66,6 +67,19 @@ st.divider()
 left, right = st.columns([2, 1])
 
 with left:
+    # image drop zone
+    uploaded_file = st.file_uploader("Drag & drop an image or click to browse",type=["jpg", "jpeg"],accept_multiple_files=False)
+
+    if uploaded_file is not None:
+        # Optional: sanitize filename to avoid path traversal
+        safe_name = Path(uploaded_file.name).name
+        save_path = Path("/images/uploaded/") / safe_name
+
+        save_path.write_bytes(uploaded_file.getbuffer())
+
+        st.success(f"Saved to `{save_path}`")
+        #st.image(uploaded_file, caption=safe_name, use_container_width=True)
+
     st.subheader("💊 Active Treatments")
     if active_treatments:
         for t in active_treatments:
