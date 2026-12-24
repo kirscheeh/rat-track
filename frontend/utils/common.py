@@ -112,8 +112,8 @@ def rat_profile(rat: dict):
             st.image(image_url, width=300)
         except Exception as e:
             st.info("No picture available.")
-            uploaded_file = st.file_uploader("Want to upload?",type=["jpg", "jpeg"],accept_multiple_files=False)
-            if uploaded_file is not None:
+            uploaded_file = st.file_uploader("Want to upload?",type=["jpg", "jpeg"], accept_multiple_files=False, key=f'uploader_{rat.get('name')}')
+            if uploaded_file is not None: 
                 save_path = Path("/images/rats/") / f"{rat.get('name')}.jpg"
                 save_path.write_bytes(uploaded_file.getbuffer())
 
