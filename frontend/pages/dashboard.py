@@ -68,7 +68,7 @@ left, right = st.columns([2, 1])
 
 with left:
     # image drop zone
-    uploaded_file = st.file_uploader("Drag & drop an image or click to browse",type=["jpg", "jpeg"],accept_multiple_files=False)
+    uploaded_file = st.file_uploader("Add pictures to the diashow. Make them square for best results.",type=["jpg", "jpeg"],accept_multiple_files=False)
 
     if uploaded_file is not None:
         # Optional: sanitize filename to avoid path traversal

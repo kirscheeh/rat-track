@@ -2,6 +2,7 @@ import requests
 from datetime import datetime, date
 import glob
 import os
+from pathlib import Path
 
 import streamlit as st
 import random
@@ -103,7 +104,6 @@ def rat_profile(rat: dict):
     if 'add_rat_counter' not in st.session_state:
         st.session_state.add_rat_counter = 0
 
-    
     data, image = st.columns([2 , 1])  
     
     with image:
@@ -112,6 +112,10 @@ def rat_profile(rat: dict):
             st.image(image_url, width=300)
         except Exception as e:
             st.info("No picture available.")
+            uploaded_file = st.file_uploader("Want to upload?",type=["jpg", "jpeg"],accept_multiple_files=False)
+            if uploaded_file is not None:
+                save_path = Path("/images/rats/") / f"{rat.get('name')}.jpg"
+                save_path.write_bytes(uploaded_file.getbuffer())
 
         if not rat.get('deathday'):
             upcoming_appointment = get_upcoming_appointment(URL_BASE, rat.get('id'))
